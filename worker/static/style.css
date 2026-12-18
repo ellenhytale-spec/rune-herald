@@ -415,3 +415,4 @@ figcaption span{font-style:normal;font-family:var(--sc);font-size:14px}
 .qa .ooc{margin:.2em 0 .7em;padding-left:12px;border-left:2px solid var(--hair);font-size:.9em;font-style:italic;color:var(--muted)}
 .qa .ooc .who{font-style:normal}
 .qa del{text-decoration-thickness:2px;text-decoration-color:var(--accent)}
+.infobox dd a{color:var(--accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
