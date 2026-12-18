@@ -1,0 +1,10 @@
+{
+  // The Rune Herald: pages rendered from D1, plus the market board collector.
+  "name": "rune-herald",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-18",
+  "workers_dev": false,
+  "d1_databases": [{ "binding": "DB", "database_name": "runeteria-herald", "database_id": "df10d2c9-5f43-466a-b75f-0f592027bd62" }],
+  "triggers": { "crons": ["0,30 * * * *", "15,45 * * * *", "5,35 * * * *"] },
+  "observability": { "enabled": true, "traces": { "enabled": true } }
+}
