@@ -73,9 +73,9 @@ export const FORMS = {
       ] },
       { legend: 'Your ad', fields: [
         { name: 'type', label: 'Kind of ad', required: true, choices: [['selling', 'Selling'], ['buying', 'Buying'], ['service', 'Offering a service'], ['swap', 'Swapping']] },
-        { name: 'title', label: 'What is it?', required: true, min: 3, max: 70, hint: 'Short, like a headline. For example: Starlight dye, 20 jars.' },
+        { name: 'title', label: 'What is it?', required: true, min: 3, max: 70, hint: 'Short, like a headline. For example: Oak logs, 200 pieces.' },
         { name: 'text', label: 'Details', required: true, area: 5, min: 20, max: 600, hint: 'How many, what condition, what you want in return, when you are usually online.' },
-        { name: 'price', label: 'Price (optional)', max: 40, hint: 'In coins. For example: 25 silver each, or Best offer.' },
+        { name: 'price', label: 'Price (optional)', max: 40, hint: 'In coins, ideally close to the market price. For example: 2 copper each, or Best offer. 100 copper make 1 silver.' },
         { name: 'where', label: 'Where to find you (optional)', max: 80, hint: 'Your shop, stall or town, and the world you play in. For example: Bravewind market, stall 4.' },
       ] },
     ],
