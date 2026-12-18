@@ -412,3 +412,6 @@ figcaption span{font-style:normal;font-family:var(--sc);font-size:14px}
 .choice input{accent-color:var(--accent);width:17px;height:17px;margin:0}
 .wb-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:900px){.wb-grid.three{grid-template-columns:minmax(0,1fr)}}
+.qa .ooc{margin:.2em 0 .7em;padding-left:12px;border-left:2px solid var(--hair);font-size:.9em;font-style:italic;color:var(--muted)}
+.qa .ooc .who{font-style:normal}
+.qa del{text-decoration-thickness:2px;text-decoration-color:var(--accent)}

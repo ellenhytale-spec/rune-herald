@@ -420,8 +420,8 @@ ${!lead && s.slug === 'trade' ? `<section class="related" aria-labelledby="else-
   function interviewBody(a, pre) {
     const iv = a.interview || {};
     const who = iv.name || a.headline, asker = iv.asker || a.author;
-    const label = (name, html) => html.replace('<p>', `<p><span class="who">${esc(name)}</span> `);
-    const qas = (iv.qa || []).map((x, i) => `<div class="qa"><p class="q"><span class="who">${esc(asker)}</span> ${esc(x.q)}</p><div class="a">${label(who, paras(x.a))}</div></div>${iv.pull && iv.pull.after === i ? `<blockquote class="pull"><p>${esc(iv.pull.text)}</p><cite>${esc(who)}</cite></blockquote>` : ''}`).join('\n');
+    const label = (name, html) => html.replace('<p>', `<p><span class="who">${esc(name)}</span> `).replace(/~~(.+?)~~/g, '<del>$1</del>');
+    const qas = (iv.qa || []).map((x, i) => `<div class="qa"><p class="q"><span class="who">${esc(asker)}</span> ${esc(x.q)}</p><div class="a">${label(who, paras(x.a))}${x.ooc ? `<p class="ooc"><span class="who">Out of character</span> ${esc(x.ooc)}</p>` : ''}</div></div>${iv.pull && iv.pull.after === i ? `<blockquote class="pull"><p>${esc(iv.pull.text)}</p><cite>${esc(who)}</cite></blockquote>` : ''}`).join('\n');
     const prof = iv.profile;
     return `<article class="article charpage interview">
   ${kicker(a, pre, true)}
