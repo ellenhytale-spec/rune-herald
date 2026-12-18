@@ -89,7 +89,21 @@ export function placeholderArticles(site) {
   return out;
 }
 
-export function createRenderer({ site, guilds = null, market = null, pre: root = '', fontsHref = null }) {
+// One classified ad, as printed on the Trade page and on the editor's desk.
+export const AD_TYPES = { selling: 'For sale', buying: 'Wanted', service: 'Services', swap: 'Swap' };
+export function adCard(ad, pre) {
+  const img = ad.image?.src ? `<img class="adpic" src="${esc(pre + ad.image.src)}" alt="${esc(ad.image.alt || '')}"${ad.image.width && ad.image.height ? ` width="${+ad.image.width}" height="${+ad.image.height}"` : ''} loading="lazy">` : '';
+  const text = String(ad.text || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).map(x => `<p>${esc(x).replace(/\n/g, '<br>')}</p>`).join('');
+  return `<article class="ad" id="ad-${esc(ad.id)}" data-type="${esc(ad.type)}">
+  <p class="adtype">${esc(AD_TYPES[ad.type] || 'Trade')}${ad.example ? ' <span class="adexample">Example</span>' : ''}</p>
+  ${img}<h3>${esc(ad.title)}</h3>
+  <div class="adtext">${text}</div>
+  ${ad.price || ad.where ? `<dl class="adfacts">${ad.price ? `<div><dt>Price</dt><dd>${esc(ad.price)}</dd></div>` : ''}${ad.where ? `<div><dt>Find me</dt><dd>${esc(ad.where)}</dd></div>` : ''}</dl>` : ''}
+  <p class="adby"><span>${esc(ad.seller)}</span>${ad.date ? `<time datetime="${esc(ad.date)}">${esc(longDate(ad.date))}</time>` : ''}</p>
+</article>`;
+}
+
+export function createRenderer({ site, guilds = null, market = null, ads = [], adDays = 14, pre: root = '', fontsHref = null }) {
   const sections = site.sections;
   const secBySlug = Object.fromEntries(sections.map(s => [s.slug, s]));
   const all = site.placeholders ? [...site.articles, ...placeholderArticles(site)] : site.articles;
@@ -143,7 +157,7 @@ ${list.map(a => `<li><a href="${articleHref(a, pre)}"><time datetime="${esc(a.da
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
-<meta name="claude:search" content="A newspaper-style website for a game server community, with a blackletter masthead, section navigation, a three-column front page with a lead story, section pages, article pages and a market board of item prices. The Guilds and Events sections and the market board use public data from the server's site, with sources linked; the Roleplay and Opinion sections hold character pages and columns sent in by players and approved by the editor; other sections still hold placeholder text.">
+<meta name="claude:search" content="A newspaper-style website for a game server community, with a blackletter masthead, section navigation, a three-column front page with a lead story, section pages, article pages and a market board of item prices. The Guilds and Events sections and the market board use public data from the server's site, with sources linked; the News section holds interviews with players; the Roleplay and Opinion sections hold character pages and columns, and the Trade page holds classified ads, all sent in by players and approved by the editor.">
 <meta name="description" content="${esc(description)}">
 ${fontsHref ? `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${esc(fontsHref)}">` : `<link rel="preload" href="${pre}assets/fonts/unifrakturcook-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${pre}assets/fonts/im-fell-double-pica-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>`}
@@ -304,12 +318,24 @@ ${writeBand(pre)}`;
     roleplay: { text: 'Bring your character to the paper. Answer a few questions about them, add a portrait of your avatar, and they get their own page in the style of a wiki.', href: 'write/character.html', label: 'Create a character page', empty: 'No character pages yet. Yours could be the first.' },
     opinion: { text: 'Have something to say about life on Runeteria? Write a column under your in-game name, with pictures if you like.', href: 'write/column.html', label: 'Write a column', empty: 'No columns yet. Yours could be the first.' },
   };
+  // The classified ads on the Trade page, with buttons to show one kind at a time.
+  const classifieds = pre => {
+    const kinds = Object.entries(AD_TYPES).filter(([k]) => ads.some(a => a.type === k));
+    return `<section class="band adsband" aria-labelledby="ads-h">
+<header><h2 id="ads-h">Classified ads</h2><a class="more" href="${pre}rules.html">Rules</a></header>
+<div class="adsintro"><p>Ads from players: things to buy, sell and swap, and services on offer. Placing an ad is free. The editor checks every ad, and each one comes down after ${adDays} days. Deals are between players; the paper does not check items or prices.</p><a class="button" href="${pre}write/ad.html">Place an ad</a></div>
+${ads.length ? `${kinds.length > 1 ? `<div class="adfilter" role="group" aria-label="Show ads"><button type="button" aria-pressed="true" data-f="">All <b>${ads.length}</b></button>${kinds.map(([k, l]) => `<button type="button" aria-pressed="false" data-f="${k}">${esc(l)} <b>${ads.filter(a => a.type === k).length}</b></button>`).join('')}</div>` : ''}
+<div class="classifieds">${ads.map(a => adCard(a, pre)).join('\n')}</div>
+<script>{const g=document.currentScript.previousElementSibling,b=g.previousElementSibling;if(b&&b.classList.contains('adfilter'))b.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;for(const x of b.children)x.setAttribute('aria-pressed',x===t);for(const a of g.children)a.hidden=!!t.dataset.f&&a.dataset.type!==t.dataset.f})}</script>` : `<p class="empty">No ads at the moment. Yours could be the first.</p>`}
+</section>`;
+  };
   const writeBox = (slug, pre) => CTA[slug] ? `<aside class="writebox"><p>${esc(CTA[slug].text)} The editor reads every entry before it goes up.</p><p class="wb-links"><a class="button" href="${pre}${CTA[slug].href}">${esc(CTA[slug].label)}</a><a href="${pre}rules.html">Read the rules</a></p></aside>` : '';
   const writeBand = pre => `<section class="wrap band writeband" aria-labelledby="band-write">
 <header><h2 id="band-write">Write for the Herald</h2><a class="more" href="${pre}rules.html">Rules</a></header>
-<div class="wb-grid">
+<div class="wb-grid three">
 <div><h3>Your character, in print</h3><p>Fill in a short template and your character gets a wiki-style page with your avatar.</p><a class="button" href="${pre}write/character.html">Create a character page</a></div>
 <div><h3>Your column</h3><p>Write about life on the server under your in-game name, with pictures.</p><a class="button" href="${pre}write/column.html">Write a column</a></div>
+<div><h3>Your trade ad</h3><p>Selling, buying, swapping or offering a service? Place a free ad on the Trade page.</p><a class="button" href="${pre}write/ad.html">Place an ad</a></div>
 </div>
 </section>`;
 
@@ -324,14 +350,14 @@ ${writeBand(pre)}`;
     const body = `
 <div class="wrap">
 <header class="sechead"><h1>${esc(s.name)}</h1>${s.blurb ? `<p>${esc(s.blurb)}</p>` : ''}</header>
-${tradeTop}${writeBox(s.slug, pre)}
-<div class="secgrid">
+${tradeTop}${s.slug === 'trade' ? classifieds(pre) : writeBox(s.slug, pre)}
+${!lead && s.slug === 'trade' ? `<section class="related" aria-labelledby="else-h"><h2 id="else-h">Elsewhere in the paper</h2><div class="grid4">${others.slice(0, 4).map(o => card(o, pre)).join('')}</div></section>` : `<div class="secgrid">
   <div>
     ${lead ? `<div class="lead story"><a href="${articleHref(lead, pre)}">${picture(cropped(lead.image), pre, true)}<h2>${esc(lead.headline)}</h2><p class="stand">${esc(lead.standfirst)}</p></a><p class="meta">By ${esc(lead.author)}, ${esc(longDate(lead.date))}</p></div>` : `<p class="empty">${CTA[s.slug] ? esc(CTA[s.slug].empty) : 'No stories in this section yet.'}</p>`}
     <div class="list">${rest.map(a => `<article class="story"><div><a href="${articleHref(a, pre)}"><h3>${esc(a.headline)}</h3><p class="stand">${esc(a.standfirst)}</p></a><p class="meta">By ${esc(a.author)}, ${esc(longDate(a.date))}</p></div>${a.image ? `<a href="${articleHref(a, pre)}" tabindex="-1" aria-hidden="true">${picture(cropped(a.image), pre)}</a>` : ''}</article>`).join('')}</div>
   </div>
   <div>${s.slug === 'guilds' ? guildNumbers() : ''}${latestList(others, pre, 'Elsewhere in the paper')}</div>
-</div>
+</div>`}
 </div>`;
     return page({ title: `${s.name} | ${site.name}`, description: s.blurb || s.name, pre, current: s.slug, body });
   }

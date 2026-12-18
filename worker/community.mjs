@@ -1,14 +1,17 @@
 // Pages that let players write for the paper: the rules, the two entry forms, the thank-you page
 // and the editor's desk. Pure templates, shared by the preview build and the Worker.
 // Every page is wrapped in the paper's own shell (createRenderer().shell).
-import { esc, longDate } from './render.mjs';
+import { esc, longDate, adCard } from './render.mjs';
 
 // Pictures are shrunk in the browser before they are sent; this is the most the server accepts.
 export const LIMITS = { imageBytes: 1350000, pending: 200, perHour: 3, perDay: 10, loginFails: 10 };
+// Trade ads stay on the Trade page for this many days after the editor publishes them.
+export const ADS = { days: 14, max: 60 };
 
 // The questions on each form. Used to draw the form and to check what comes back.
 export const FORMS = {
   character: {
+    nameField: 'player', section: 'roleplay', sectionName: 'Roleplay', what: 'character page',
     title: 'Create a character page',
     intro: 'Answer the questions below and your character gets a page of their own, laid out like a wiki entry. Only the character name and the backstory are required; leave out anything you like. The editor reads every page before it goes up.',
     groups: [
@@ -40,6 +43,7 @@ export const FORMS = {
     send: 'Send my character page',
   },
   column: {
+    nameField: 'author', section: 'opinion', sectionName: 'Opinion', what: 'column',
     title: 'Write a column',
     intro: 'Columns are opinion pieces written by players: about the server, your guild, the market, an event, anything on your mind. You write under your in-game name. The editor reads every column before it goes up.',
     groups: [
@@ -58,6 +62,27 @@ export const FORMS = {
       slots: [{ name: 'image1', label: 'Picture 1' }, { name: 'image2', label: 'Picture 2' }, { name: 'image3', label: 'Picture 3' }] },
     send: 'Send my column',
   },
+  ad: {
+    nameField: 'seller', section: 'trade', sectionName: 'Trade', what: 'trade ad',
+    title: 'Place a trade ad',
+    intro: `Selling something, looking for an item, or offering a service? Place a free ad on the Trade page. Ads are for in-game items, coins and services only. The editor reads every ad before it goes up, and ads come down by themselves after ${ADS.days} days.`,
+    groups: [
+      { legend: 'About you', fields: [
+        { name: 'seller', label: 'Your in-game name', required: true, min: 2, max: 32, hint: 'Printed on the ad, so players know who to look for. Use your in-game name only.' },
+        { name: 'contact', label: 'Discord name (optional, private)', max: 60, hint: 'Only the editor sees this, in case they need to ask you something. It is not printed on the ad.' },
+      ] },
+      { legend: 'Your ad', fields: [
+        { name: 'type', label: 'Kind of ad', required: true, choices: [['selling', 'Selling'], ['buying', 'Buying'], ['service', 'Offering a service'], ['swap', 'Swapping']] },
+        { name: 'title', label: 'What is it?', required: true, min: 3, max: 70, hint: 'Short, like a headline. For example: Starlight dye, 20 jars.' },
+        { name: 'text', label: 'Details', required: true, area: 5, min: 20, max: 600, hint: 'How many, what condition, what you want in return, when you are usually online.' },
+        { name: 'price', label: 'Price (optional)', max: 40, hint: 'In coins. For example: 25 silver each, or Best offer.' },
+        { name: 'where', label: 'Where to find you (optional)', max: 80, hint: 'Your shop, stall or town, and the world you play in. For example: Bravewind market, stall 4.' },
+      ] },
+    ],
+    pictures: { legend: 'Picture', note: 'One picture of what you are selling or looking for, if you like: an in-game screenshot. PNG, JPG or WebP.',
+      slots: [{ name: 'image1', label: 'Picture (optional)', caption: false }] },
+    send: 'Send my ad',
+  },
 };
 export const CAPTION_MAX = 160;
 
@@ -73,6 +98,7 @@ export const RULES = [
   ['No cheats or exploits.', 'Do not describe or promote bugs, exploits or ways around the server rules.'],
   ['Leave real-world politics and religion out.', 'Your character can believe in the gods of Runeteria; the paper is not the place for real-world debates.'],
   ['Follow the server rules too.', 'Everything sent to the paper must also follow the official Runeteria rules.'],
+  ['Trade honestly.', 'Ads are for in-game items, coins and services only. Offer only what you really have, at the price you mean, and never ask for real money.'],
 ];
 
 const isFile = v => v && typeof v === 'object' && typeof v.arrayBuffer === 'function' && v.size > 0;
@@ -108,7 +134,8 @@ export function checkEntry(kind, fd) {
   for (const g of form.groups) for (const f of g.fields) {
     const v = get(f.name);
     values[f.name] = v;
-    if (f.required && !v) { errors.push(`${f.label}: this one is required.`); continue; }
+    if (f.required && !v) { errors.push(`${f.label}: ${f.choices ? 'please choose one' : 'this one is required'}.`); continue; }
+    if (f.choices && v && !f.choices.some(([k]) => k === v)) { errors.push(`${f.label}: please choose one of the options.`); continue; }
     if (v && f.min && v.length < f.min) errors.push(`${f.label}: please write at least ${f.min} characters (now ${v.length}).`);
     if (v.length > f.max) errors.push(`${f.label}: please keep it under ${f.max} characters (now ${v.length}).`);
   }
@@ -122,6 +149,7 @@ export function checkEntry(kind, fd) {
     if (isFile(file)) files.push({ slot: slot.name, file });
   }
   if (get('agree') !== 'yes') errors.push('Please confirm that your entry follows the rules.');
+  if (kind === 'ad' && get('honest') !== 'yes') errors.push('Please confirm that you really have what you are offering, and will not ask for real money.');
   if (files.length && get('own') !== 'yes') errors.push('Please confirm that the pictures are your own and show no real people.');
   return { values, files, errors };
 }
@@ -156,6 +184,13 @@ export function entryToArticle(sub, { slug, date, mediaUrl }) {
   };
 }
 
+// A stored ad, the way the Trade page shows it.
+export const entryToAd = (sub, { date, mediaUrl }) => {
+  const v = sub.values, m = sub.media.find(x => x.slot === 'image1');
+  return { kind: 'ad', id: sub.id, type: v.type, title: v.title, text: v.text, price: v.price || '', where: v.where || '', seller: v.seller, date,
+    image: m ? { src: mediaUrl(m.id), width: m.width || undefined, height: m.height || undefined, alt: `Picture for the ad: ${v.title}` } : null };
+};
+
 // ---------- pages ----------
 
 const ruleList = () => `<ol class="rules">${RULES.map(([h, t]) => `<li><strong>${esc(h)}</strong> ${esc(t)}</li>`).join('')}</ol>`;
@@ -164,7 +199,7 @@ export function rulesPage(r, pre) {
   return r.shell({ title: 'Community rules | The Rune Herald', description: 'The rules for character pages, columns and pictures sent to the paper.', pre, current: null, body: `
 <div class="wrap"><article class="article pagebody">
   <h1>Community rules</h1>
-  <p class="stand">The Rune Herald is written by players, for players. These rules apply to everything sent to the paper: character pages, columns, pictures and captions.</p>
+  <p class="stand">The Rune Herald is written by players, for players. These rules apply to everything sent to the paper: character pages, columns, trade ads, pictures and captions.</p>
   <div class="prose">
     ${ruleList()}
     <p>The official rules are at <a class="inlink" href="https://runeteria.com/rules" target="_blank" rel="noopener">runeteria.com/rules</a>.</p>
@@ -176,18 +211,19 @@ export function rulesPage(r, pre) {
     <p>The Discord name you give is seen only by the editor and is never printed. To stop spam, the paper keeps a scrambled form of your connection\u2019s address for one day. Nothing else about you is stored.</p>
     <p>${esc(r.NOT_AFFILIATED)}</p>
   </div>
-  <p class="wb-links"><a class="button" href="${pre}write/character.html">Create a character page</a><a class="button" href="${pre}write/column.html">Write a column</a></p>
+  <p class="wb-links"><a class="button" href="${pre}write/character.html">Create a character page</a><a class="button" href="${pre}write/column.html">Write a column</a><a class="button" href="${pre}write/ad.html">Place a trade ad</a></p>
 </article></div>` });
 }
 
 export function writePage(r, pre) {
-  return r.shell({ title: 'Write for us | The Rune Herald', description: 'Send the paper a character page or a column.', pre, current: null, body: `
+  return r.shell({ title: 'Write for us | The Rune Herald', description: 'Send the paper a character page, a column or a trade ad.', pre, current: null, body: `
 <div class="wrap"><article class="article pagebody">
   <h1>Write for the Herald</h1>
-  <p class="stand">The paper prints what players send in. There are two ways to take part.</p>
-  <div class="wb-grid">
+  <p class="stand">The paper prints what players send in. There are three ways to take part.</p>
+  <div class="wb-grid three">
     <div><h2>A character page</h2><p>Fill in a short template about your character, add a portrait of your avatar, and they get a page in the Roleplay section, laid out like a wiki entry.</p><a class="button" href="${pre}write/character.html">Create a character page</a></div>
     <div><h2>A column</h2><p>Write about life on the server, your guild, the market or an event, under your in-game name and with your own pictures. Columns appear in the Opinion section.</p><a class="button" href="${pre}write/column.html">Write a column</a></div>
+    <div><h2>A trade ad</h2><p>Selling, buying, swapping or offering a service? Place a free ad on the Trade page. It stays up for ${ADS.days} days.</p><a class="button" href="${pre}write/ad.html">Place a trade ad</a></div>
   </div>
   <div class="prose"><p>The editor reads every entry before it goes up. Please read the <a class="inlink" href="${pre}rules.html">community rules</a> first.</p></div>
 </article></div>` });
@@ -195,6 +231,7 @@ export function writePage(r, pre) {
 
 const field = (f, value) => {
   const id = `f-${f.name}`, hint = f.hint ? `<span class="hint" id="${id}-h">${esc(f.hint)}</span>` : '';
+  if (f.choices) return `<fieldset class="field choices"><legend>${esc(f.label)}${f.required ? ' <span class="req">required</span>' : ''}</legend>${hint}<div class="choicerow">${f.choices.map(([k, l], i) => `<label class="choice"><input type="radio" name="${f.name}" value="${k}"${(value || (f.required ? f.choices[0][0] : '')) === k ? ' checked' : ''}${f.required && i === 0 ? ' required' : ''}> ${esc(l)}</label>`).join('')}</div></fieldset>`;
   const attrs = `id="${id}" name="${f.name}" maxlength="${f.max}"${f.min ? ` minlength="${f.min}"` : ''}${f.required ? ' required' : ''}${f.hint ? ` aria-describedby="${id}-h"` : ''}`;
   const input = f.area ? `<textarea ${attrs} rows="${f.area}">${esc(value || '')}</textarea>` : `<input type="text" ${attrs} value="${esc(value || '')}" autocomplete="off">`;
   return `<div class="field${f.area ? ' long' : ''}"><label for="${id}">${esc(f.label)}${f.required ? ' <span class="req">required</span>' : ''}</label>${hint}${input}${f.area ? '<span class="count" aria-hidden="true"></span>' : ''}</div>`;
@@ -205,7 +242,7 @@ export function entryForm(r, kind, { pre, values = {}, errors = [], preview = fa
   const P = form.pictures;
   const body = `
 <div class="wrap"><article class="article pagebody">
-  <a class="kicker" href="${pre}section/${kind === 'character' ? 'roleplay' : 'opinion'}.html">${kind === 'character' ? 'Roleplay' : 'Opinion'}</a>
+  <a class="kicker" href="${pre}section/${form.section}.html">${form.sectionName}</a>
   <h1>${esc(form.title)}</h1>
   <p class="stand">${esc(form.intro)}</p>
   <p class="formrules">Before you start, read the <a href="${pre}rules.html">community rules</a>. In short: be kind, keep it clean, keep real life private, and send only your own work.</p>
@@ -218,7 +255,7 @@ export function entryForm(r, kind, { pre, values = {}, errors = [], preview = fa
     </fieldset>
     <fieldset><legend>Before you send</legend>
       <label class="check"><input type="checkbox" name="agree" value="yes" required> I have read the <a href="${pre}rules.html" target="_blank">community rules</a>, and my entry follows them.</label>
-      <label class="check"><input type="checkbox" name="own" value="yes"> The pictures are my own (screenshots I took or art I made) and show no real people.</label>
+      <label class="check"><input type="checkbox" name="own" value="yes"> The pictures are my own (screenshots I took or art I made) and show no real people.</label>${kind === 'ad' ? '\n      <label class="check"><input type="checkbox" name="honest" value="yes" required> I really have what I am offering, and I will not ask for real money.</label>' : ''}
       <div class="hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
       <p class="hint">The editor reads your entry before it appears. This can take a few days.</p>
       <button class="button" type="submit"${preview ? ' disabled' : ''}>${esc(form.send)}</button>
@@ -226,15 +263,15 @@ export function entryForm(r, kind, { pre, values = {}, errors = [], preview = fa
   </form>
 </article></div>
 <script src="${pre}assets/submit.js" defer></script>`;
-  return r.shell({ title: `${form.title} | The Rune Herald`, description: form.intro, pre, current: kind === 'character' ? 'roleplay' : 'opinion', body });
+  return r.shell({ title: `${form.title} | The Rune Herald`, description: form.intro, pre, current: form.section, body });
 }
 
 export function thanksPage(r, kind, pre) {
-  const what = kind === 'character' ? 'character page' : 'column';
+  const form = FORMS[kind] || FORMS.character, what = form.what;
   return r.shell({ title: 'Thank you | The Rune Herald', description: 'Your entry has reached the editor.', pre, current: null, body: `
 <div class="wrap"><article class="article pagebody thanks">
   <h1>Thank you!</h1>
-  <p class="stand">Your ${what} has reached the editor\u2019s desk. Once it has been read and approved, it will appear in the ${kind === 'character' ? 'Roleplay' : 'Opinion'} section.</p>
+  <p class="stand">Your ${what} has reached the editor\u2019s desk. Once it has been read and approved, it will appear in the ${form.sectionName} section${kind === 'ad' ? ` and stay up for ${ADS.days} days` : ''}.</p>
   <p class="wb-links"><a class="button" href="${pre}index.html">Back to the front page</a><a href="${pre}write.html">Send something else</a></p>
 </article></div>` });
 }
@@ -259,7 +296,7 @@ export function deskLogin(r, { notSet = false, error = '' } = {}) {
 </article></div>` });
 }
 
-const KIND = { character: 'Character page', column: 'Column' };
+const KIND = { character: 'Character page', column: 'Column', ad: 'Trade ad' };
 const stamp = iso => { const d = new Date(iso); return `${longDate(d.toISOString().slice(0, 10))}, ${d.toISOString().slice(11, 16)} UTC`; };
 
 export function deskPage(r, { tab, counts, items, csrf, articleFor }) {
@@ -269,12 +306,12 @@ export function deskPage(r, { tab, counts, items, csrf, articleFor }) {
     const a = articleFor(it);
     const actions = it.status === 'pending'
       ? `${act(it.id, 'publish', 'Publish')}${act(it.id, 'decline', 'Decline', 'quiet', '<input type="text" name="note" maxlength="200" placeholder="Reason (only you see it)" aria-label="Reason for declining">')}`
-      : it.status === 'published' ? `${act(it.id, 'unpublish', 'Take down', 'quiet')}${a ? `<a class="button quiet" href="/article/${esc(it.slug)}">Open the page</a>` : ''}`
+      : it.status === 'published' ? `${act(it.id, 'unpublish', 'Take down', 'quiet')}${a ? `<a class="button quiet" href="${it.kind === 'ad' ? `/section/trade#ad-${esc(it.id)}` : `/article/${esc(it.slug)}`}">Open the page</a>` : ''}`
       : act(it.id, 'publish', 'Publish after all');
     return `<section class="deskitem" id="e-${esc(it.id)}">
-  <header class="deskmeta"><span class="kind">${esc(KIND[it.kind] || it.kind)}</span><span>by <strong>${esc(it.name)}</strong></span><span>sent ${esc(stamp(it.created))}</span>${it.contact ? `<span>Discord: ${esc(it.contact)}</span>` : ''}${it.note ? `<span>Note: ${esc(it.note)}</span>` : ''}</header>
+  <header class="deskmeta"><span class="kind">${esc(KIND[it.kind] || it.kind)}</span><span>by <strong>${esc(it.name)}</strong></span><span>sent ${esc(stamp(it.created))}</span>${it.contact ? `<span>Discord: ${esc(it.contact)}</span>` : ''}${it.note ? `<span>Note: ${esc(it.note)}</span>` : ''}${it.kind === 'ad' && it.status === 'published' && it.updated ? `<span>${Date.parse(it.updated) + ADS.days * 86400e3 > Date.now() ? 'On the Trade page until' : 'Expired on'} ${esc(stamp(new Date(Date.parse(it.updated) + ADS.days * 86400e3).toISOString()))}</span>` : ''}</header>
   ${it.flags?.length ? `<p class="flags">Check: ${it.flags.map(esc).join(', ')}</p>` : ''}
-  <div class="deskpreview">${a ? r.articleBody(a, '/') : '<p>This entry could not be shown.</p>'}</div>
+  <div class="deskpreview">${!a ? '<p>This entry could not be shown.</p>' : a.kind === 'ad' ? `<div class="classifieds solo">${adCard(a, '/')}</div>` : r.articleBody(a, '/')}</div>
   <div class="deskactions">${actions}${act(it.id, 'delete', 'Delete', 'quiet')}</div>
 </section>`;
   }).join('\n');

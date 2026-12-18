@@ -6,6 +6,7 @@
 //   "5,35 * * * *"  summary -> meta 'market' (the board the pages show), prunes data older than 30 days
 import { createRenderer, showThroughSvg } from './render.mjs';
 import { desk } from './desk.mjs';
+import { ADS, entryToAd } from './community.mjs';
 
 const FONTS = 'https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+Double+Pica:ital@0;1&family=IM+Fell+English+SC&family=UnifrakturCook:wght@700&display=swap';
 const UA = 'TheRuneHerald/1.0 (independent community newspaper; reads the public market every 30 minutes)';
@@ -16,12 +17,15 @@ const COIN = { copper: 1, bronze: 1, silver: 100, gold: 10000 };
 
 // ---------- pages ----------
 async function loadContent(env) {
-  const [meta, arts] = await env.DB.batch([
+  const [meta, arts, adRows] = await env.DB.batch([
     env.DB.prepare("SELECT key, json FROM meta WHERE key IN ('site','guilds','market')"),
     env.DB.prepare('SELECT json FROM articles'),
+    // Published trade ads that are still within their days on the Trade page, with their picture if any.
+    env.DB.prepare("SELECT s.id, s.json, s.updated, m.id AS mid, m.width, m.height FROM submission s LEFT JOIN media m ON m.submission_id = s.id AND m.slot = 'image1' WHERE s.kind = 'ad' AND s.status = 'published' AND s.updated >= ? ORDER BY s.updated DESC LIMIT ?").bind(new Date(Date.now() - ADS.days * 86400e3).toISOString(), ADS.max),
   ]);
   const m = Object.fromEntries(meta.results.map(r => [r.key, JSON.parse(r.json)]));
-  return { site: { ...m.site, articles: arts.results.map(r => JSON.parse(r.json)) }, guilds: m.guilds || null, market: m.market || null };
+  const ads = adRows.results.map(a => entryToAd({ id: a.id, values: JSON.parse(a.json), media: a.mid ? [{ id: a.mid, slot: 'image1', width: a.width, height: a.height }] : [] }, { date: a.updated.slice(0, 16), mediaUrl: id => `media/${id}` }));
+  return { site: { ...m.site, articles: arts.results.map(r => JSON.parse(r.json)) }, guilds: m.guilds || null, market: m.market || null, ads, adDays: ADS.days };
 }
 
 const send = (body, type, status = 200, maxAge = 60) => new Response(body, { status, headers: { 'content-type': type, 'cache-control': `public, max-age=${maxAge}` } });
@@ -52,8 +56,7 @@ async function handle(request, env) {
     const res = await desk(request, env, p, url, load);
     if (res) return res;
   }
-  const { site, guilds, market } = await loadContent(env);
-  const r = createRenderer({ site, guilds, market, pre: '/', fontsHref: FONTS });
+  const r = createRenderer({ ...(await loadContent(env)), pre: '/', fontsHref: FONTS });
   let page = null;
   if (p === '/index') page = r.frontPage();
   else if (p === '/about') page = r.about();

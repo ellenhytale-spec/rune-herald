@@ -1,7 +1,7 @@
 // The Worker side of writing for the paper: entries and their pictures go into D1 and wait
 // at the editor's desk (/admin) until the editor publishes them.
 // The desk key is the Worker secret ADMIN_KEY, which the editor sets in the Cloudflare dashboard.
-import { FORMS, LIMITS, checkEntry, flagsFor, entryToArticle, rulesPage, writePage, entryForm, thanksPage, errorPage, deskLogin, deskPage } from './community.mjs';
+import { FORMS, LIMITS, checkEntry, flagsFor, entryToArticle, entryToAd, rulesPage, writePage, entryForm, thanksPage, errorPage, deskLogin, deskPage } from './community.mjs';
 
 const enc = new TextEncoder();
 const page = (body, status = 200, headers = {}) => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...headers } });
@@ -122,7 +122,7 @@ async function submit(request, env, kind, load) {
   const contact = values.contact || null;
   delete values.contact;
   await env.DB.batch([
-    env.DB.prepare('INSERT INTO submission (id, kind, status, created, name, contact, json, flags) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, kind, 'pending', now, kind === 'character' ? values.player : values.author, contact, JSON.stringify(values), JSON.stringify(flagsFor(values))),
+    env.DB.prepare('INSERT INTO submission (id, kind, status, created, name, contact, json, flags) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, kind, 'pending', now, values[FORMS[kind].nameField], contact, JSON.stringify(values), JSON.stringify(flagsFor(values))),
     ...pics.map(p => env.DB.prepare('INSERT INTO media (id, submission_id, slot, type, width, height, data, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(newId(20), id, p.slot, p.type, p.width, p.height, p.data, now)),
     mark(env, key),
     env.DB.prepare('DELETE FROM ratelimit WHERE at < ?').bind(since(86400e3)),
@@ -142,11 +142,11 @@ const asEntry = (row, media) => ({ id: row.id, kind: row.kind, values: JSON.pars
 async function deskView(env, r, tab, csrf) {
   const [counts, rows] = await env.DB.batch([
     env.DB.prepare('SELECT status, count(*) AS n FROM submission GROUP BY status'),
-    env.DB.prepare('SELECT id, kind, status, created, name, contact, json, flags, note, slug FROM submission WHERE status = ? ORDER BY created DESC LIMIT 30').bind(tab),
+    env.DB.prepare('SELECT id, kind, status, created, updated, name, contact, json, flags, note, slug FROM submission WHERE status = ? ORDER BY created DESC LIMIT 30').bind(tab),
   ]);
   const media = await mediaFor(env, rows.results.map(x => x.id));
   const items = rows.results.map(x => ({ ...x, flags: JSON.parse(x.flags || '[]') }));
-  const articleFor = it => { try { return entryToArticle(asEntry(it, media), { slug: it.slug || 'preview', date: it.created.slice(0, 16), mediaUrl: id => `media/${id}` }); } catch { return null; } };
+  const articleFor = it => { try { if (it.kind === 'ad') return entryToAd(asEntry(it, media), { date: (it.status === 'published' && it.updated || it.created).slice(0, 16), mediaUrl: id => `media/${id}` }); return entryToArticle(asEntry(it, media), { slug: it.slug || 'preview', date: it.created.slice(0, 16), mediaUrl: id => `media/${id}` }); } catch { return null; } };
   return deskPage(r, { tab, counts: Object.fromEntries(counts.results.map(c => [c.status, c.n])), items, csrf, articleFor });
 }
 
@@ -155,7 +155,10 @@ async function act(env, site, fd) {
   const row = await env.DB.prepare('SELECT * FROM submission WHERE id = ?').bind(id).first();
   if (!row) return;
   const now = new Date().toISOString();
-  if (action === 'publish') {
+  if (action === 'publish' && row.kind === 'ad') {
+    // Ads are not articles: they show on the Trade page for a set number of days from now.
+    await env.DB.prepare("UPDATE submission SET status = 'published', slug = NULL, note = NULL, updated = ? WHERE id = ?").bind(now, id).run();
+  } else if (action === 'publish') {
     const v = JSON.parse(row.json);
     const slug = row.slug || `${slugify(row.kind === 'character' ? v.name : v.title)}-${row.id.slice(0, 4)}`;
     const a = entryToArticle(asEntry(row, await mediaFor(env, [row.id])), { slug, date: localStamp(site.timezone || 'Europe/Belgrade'), mediaUrl: mid => `media/${mid}` });
@@ -195,8 +198,8 @@ export async function desk(request, env, p, url, load) {
   }
   if (p === '/rules' && get) return page(rulesPage((await load()).r, '/'), 200, PUBLIC);
   if (p === '/write' && get) return page(writePage((await load()).r, '/'), 200, PUBLIC);
-  if (p === '/write/thanks' && get) return page(thanksPage((await load()).r, url.searchParams.get('kind') === 'column' ? 'column' : 'character', '/'));
-  const kind = p === '/write/character' ? 'character' : p === '/write/column' ? 'column' : null;
+  if (p === '/write/thanks' && get) { const k = url.searchParams.get('kind'); return page(thanksPage((await load()).r, FORMS[k] ? k : 'character', '/')); }
+  const kind = { '/write/character': 'character', '/write/column': 'column', '/write/ad': 'ad' }[p] || null;
   if (kind && get) return page(entryForm((await load()).r, kind, { pre: '/' }), 200, PUBLIC);
   if (kind && post) return submit(request, env, kind, load);
 

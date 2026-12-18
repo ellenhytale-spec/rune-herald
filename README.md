@@ -8,7 +8,7 @@ The Rune Herald is not affiliated with, endorsed by, or run by the official Rune
 
 ## Website code
 
-`worker/` holds the code of the paper's website, which runs as a Cloudflare Worker named `rune-herald` with a D1 database. `worker.mjs` serves the pages and collects the market board, `render.mjs` builds the pages, `community.mjs` and `desk.mjs` handle the character pages and columns that players send in, and the editor's desk where they are approved. `static/` holds the stylesheet and the script for the entry forms as the site serves them. No passwords or keys are kept here: the editor's key is a secret set in the Cloudflare dashboard.
+`worker/` holds the code of the paper's website, which runs as a Cloudflare Worker named `rune-herald` with a D1 database. `worker.mjs` serves the pages and collects the market board, `render.mjs` builds the pages, `community.mjs` and `desk.mjs` handle the character pages, columns and trade ads that players send in, and the editor's desk where they are approved. `static/` holds the stylesheet and the script for the entry forms as the site serves them. No passwords or keys are kept here: the editor's key is a secret set in the Cloudflare dashboard.
 
 ## Articles
 

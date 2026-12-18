@@ -383,3 +383,32 @@ figcaption span{font-style:normal;font-family:var(--sc);font-size:14px}
 .prose blockquote.pull p::after{content:"\201D"}
 .prose blockquote.pull cite{font:400 15.5px var(--sc);color:var(--muted);font-style:normal}
 .prose blockquote.pull cite::before{content:"\2014\00a0"}
+.adsintro{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;margin:6px 0 16px}
+.adsintro p{margin:0;flex:1 1 420px;font-size:18px;line-height:1.5;max-width:72ch}
+.adfilter{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+.adfilter button{font:400 16px var(--sc);padding:6px 12px 5px;border:1px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer}
+.adfilter button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.adfilter b{font-weight:400;opacity:.7;margin-left:3px}
+.classifieds{columns:3 250px;column-gap:24px;column-rule:1px solid var(--hair)}
+.classifieds.solo{columns:auto;max-width:380px;margin:12px 0}
+.ad{break-inside:avoid;margin:0 0 22px;padding:12px 14px 10px;border:1px solid var(--ink);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--paper) 80%,transparent),inset 0 0 0 4px color-mix(in srgb,var(--ink) 30%,transparent);background:color-mix(in srgb,#fffaf0 40%,transparent)}
+.ad[hidden]{display:none}
+.adtype{margin:0 0 8px;padding-bottom:5px;border-bottom:1px solid var(--hair);font:400 15px var(--sc);letter-spacing:.06em;color:var(--accent);text-align:center}
+.ad[data-type=buying] .adtype{color:var(--ink)}
+.adexample{font:italic 400 13px var(--serif);letter-spacing:0;color:var(--muted);margin-left:6px}
+.adpic{display:block;width:100%;height:auto;margin:2px 0 10px;box-shadow:0 0 0 1px var(--hair)}
+.ad h3{font:400 23px/1.15 var(--head);margin:0 0 6px;text-align:center}
+.adtext p{margin:0 0 6px;font-size:17px;line-height:1.45}
+.adfacts{margin:8px 0 0;font-size:16px;line-height:1.35}
+.adfacts div{display:flex;gap:8px;padding:4px 0;border-top:1px dotted color-mix(in srgb,var(--ink) 30%,transparent)}
+.adfacts dt{flex:none;width:66px;font-family:var(--sc);color:var(--muted)}
+.adfacts dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.adby{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;margin:8px 0 0;padding-top:6px;border-top:1px solid var(--hair);font:400 15px var(--sc);color:var(--muted)}
+.adby span{color:var(--ink)}
+.wform fieldset.choices{border:0;margin:16px 0 0;padding:0}
+.wform fieldset.choices legend{font:400 18px/1.3 var(--sc);padding:0;margin:0 0 4px}
+.choicerow{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:6px}
+.choice{display:flex;gap:7px;align-items:center;font-size:18px;cursor:pointer}
+.choice input{accent-color:var(--accent);width:17px;height:17px;margin:0}
+.wb-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:900px){.wb-grid.three{grid-template-columns:minmax(0,1fr)}}
