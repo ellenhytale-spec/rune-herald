@@ -115,7 +115,7 @@ export function createRenderer({ site, guilds = null, market = null, pre: root =
     if (img.tag) return `<div class="plate tagplate${wide ? ' wide' : ''}" role="img" aria-label="Guild tag ${esc(img.tag)}"><span>${esc(img.tag)}</span></div>`;
     if (!img.src) return `<div class="plate${wide ? ' wide' : ''}" role="img" aria-label="Image placeholder">Image</div>`;
     const dims = img.natural ? (img.width && img.height ? ` width="${+img.width}" height="${+img.height}"` : '') : ' width="1600" height="900"';
-    return `<img class="photo${img.natural ? ' natural' : wide ? ' wide' : ''}${img.avatar ? ' avatar' : ''}" src="${esc(pre + img.src)}" alt="${esc(img.alt || '')}"${dims} loading="lazy">`;
+    return `<img class="photo${img.natural ? ' natural' : wide ? ' wide' : ''}${img.avatar ? ' avatar' : ''}${img.portrait ? ' portrait' : ''}" src="${esc(pre + img.src)}" alt="${esc(img.alt || '')}"${dims} loading="lazy">`;
   };
   // Lists and front pages show every picture in the same frame; the article itself shows it whole.
   const cropped = img => img && img.natural ? { ...img, natural: false } : img;
@@ -390,8 +390,34 @@ ${tradeTop}${writeBox(s.slug, pre)}
   <aside class="sources"><h2>About this page</h2><p>This character page was written by ${esc(a.author)} and checked by the editor before it went up. Roleplay pages are fiction. ${esc(NOT_AFFILIATED)}</p></aside>
 </article>`;
   }
+  // A written interview: the player's box with avatar and profile facts, an introduction, then questions and answers.
+  function interviewBody(a, pre) {
+    const iv = a.interview || {};
+    const who = iv.name || a.headline, asker = iv.asker || a.author;
+    const label = (name, html) => html.replace('<p>', `<p><span class="who">${esc(name)}</span> `);
+    const qas = (iv.qa || []).map((x, i) => `<div class="qa"><p class="q"><span class="who">${esc(asker)}</span> ${esc(x.q)}</p><div class="a">${label(who, paras(x.a))}</div></div>${iv.pull && iv.pull.after === i ? `<blockquote class="pull"><p>${esc(iv.pull.text)}</p><cite>${esc(who)}</cite></blockquote>` : ''}`).join('\n');
+    const prof = iv.profile;
+    return `<article class="article charpage interview">
+  ${kicker(a, pre, true)}
+  <h1>${esc(a.headline)}</h1>
+  <p class="stand">${esc(a.standfirst)}</p>
+  <div class="byline"><span>Interview by <strong>${esc(a.author)}</strong></span><time datetime="${esc(a.date)}">${esc(longDate(a.date))}</time>${prof ? `<span class="srcline">Profile: ${extLink(prof.url, `${prof.handle || who} on runeteria.com`)}</span>` : ''}</div>
+  <div class="wiki">
+    <aside class="infobox" aria-label="About ${esc(who)}">
+      <p class="ibtitle">${esc(who)}</p>
+      ${a.image?.src ? `<figure>${picture({ ...a.image, natural: true }, pre)}</figure>` : ''}
+      <dl>${(iv.facts || []).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${cell(v)}</dd></div>`).join('')}</dl>
+      ${prof ? `<p class="ibsrc">From ${extLink(prof.url, `the public profile of ${prof.handle || who}`)} on runeteria.com, read ${esc(prof.read)}.${iv.factsNote ? ` ${esc(iv.factsNote)}` : ''}</p>` : ''}
+    </aside>
+    <div class="prose">${paras(iv.intro)}
+    ${qas}</div>
+  </div>
+  <aside class="sources"><h2>How this interview was done</h2><p>${esc(iv.method || '')} ${esc(NOT_AFFILIATED)}</p></aside>
+</article>`;
+  }
   function articleBody(a, pre) {
     if (a.kind === 'character') return characterBody(a, pre);
+    if (a.kind === 'interview') return interviewBody(a, pre);
     const fig = a.image ? `<figure>${picture(a.image, pre, true)}${caption(a.image)}</figure>` : '';
     return `<article class="article">
   ${kicker(a, pre, true)}
