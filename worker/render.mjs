@@ -471,7 +471,25 @@ ${related.length ? `<section class="related" aria-labelledby="rel"><h2 id="rel">
   }
 
   // ---------- About and 404 ----------
-  const about = () => page({ title: `About | ${site.name}`, description: 'About', pre: P(0), current: null, body: `<div class="wrap"><div class="article"><h1>About ${esc(site.name)}</h1><p class="stand">${esc(site.tagline)}.</p><div class="prose" style="margin-top:24px">${site.disclaimer ? `<p>${esc(site.disclaimer)}</p>` : ''}<p>This page explains who runs the paper, how to send a story tip, and how players can write for it.</p></div></div></div>` });
+  const about = () => {
+    const ab = site.about, pre = P(0);
+    if (!ab) return page({ title: `About | ${site.name}`, description: 'About', pre, current: null, body: `<div class="wrap"><div class="article"><h1>About ${esc(site.name)}</h1><p class="stand">${esc(site.tagline)}.</p><div class="prose" style="margin-top:24px">${site.disclaimer ? `<p>${esc(site.disclaimer)}</p>` : ''}</div></div></div>` });
+    const per = ab.person || {}, prof = per.profile;
+    const box = per.name ? `<aside class="infobox" aria-label="About ${esc(per.name)}">
+      <p class="ibtitle">${esc(per.name)}</p>
+      ${per.image?.src ? `<figure>${picture({ ...per.image, natural: true }, pre)}</figure>` : ''}
+      <dl>${(per.facts || []).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${cell(v)}</dd></div>`).join('')}</dl>
+      ${prof ? `<p class="ibsrc">From ${extLink(prof.url, `the public profile of ${prof.handle || per.name}`)} on runeteria.com, read ${esc(prof.read)}.${per.factsNote ? ` ${esc(per.factsNote)}` : ''}</p>` : ''}
+    </aside>` : '';
+    return page({ title: `About | ${site.name}`, description: ab.standfirst || 'About', pre, current: null, body: `<div class="wrap"><article class="article charpage interview aboutpage">
+  <h1>About ${esc(site.name)}</h1>
+  <p class="stand">${esc(ab.standfirst || '')}</p>
+  ${per.name ? `<div class="byline"><span>By <strong>${esc(per.name)}</strong>, editor</span></div>` : ''}
+  <div class="wiki">${box}
+    <div class="prose">${(ab.body || []).map(b => block(b, pre)).join('')}</div>
+  </div>
+</article></div>` });
+  };
   const notFound = () => page({ title: `Page not found | ${site.name}`, description: 'Page not found', pre: '/', current: null, body: `<div class="wrap notfound"><h1>This page doesn't exist</h1><p>The story may have moved, or the link has a typo.</p><p><a href="/">Go to the front page</a></p></div>` });
 
   return { frontPage, sectionPage, articlePage, marketPage, about, notFound, sections, articles, shell: page, P, articleBody, NOT_AFFILIATED };
