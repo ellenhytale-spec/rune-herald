@@ -151,7 +151,21 @@ export function createRenderer({ site, guilds = null, market = null, ads = [], a
 ${list.map(a => `<li><a href="${articleHref(a, pre)}"><time datetime="${esc(a.date)}">${esc(shortStamp(a.date))}</time><span class="hl">${esc(a.headline)}</span></a></li>`).join('\n')}
 </ol></aside>`;
 
-  const page = ({ title, description, pre, current, body }) => `<!DOCTYPE html>
+  // Link previews (Discord and other apps): a picture and title for every page; listed articles have their own card.
+  const SITE_URL = String(site.url || '').replace(/\/+$/, '');
+  const abs = p => /^https?:/.test(p) ? p : `${SITE_URL}/${String(p).replace(/^(\.\.\/|\/)+/, '')}`;
+  const cardFor = slug => (site.cards || []).includes(slug) ? `assets/images/og-${slug}.jpg` : '';
+  const og = ({ title, description, path, image, card, type }) => {
+    if (!SITE_URL) return '';
+    const pic = card || image || 'assets/images/og-default.jpg', sized = !!card || !image;
+    return `<meta property="og:site_name" content="${esc(site.name)}">
+<meta property="og:type" content="${type || 'website'}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+${path !== undefined ? `<meta property="og:url" content="${esc(abs(path))}">\n` : ''}<meta property="og:image" content="${esc(abs(pic))}">
+${sized ? '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n' : ''}<meta name="twitter:card" content="summary_large_image">`;
+  };
+  const page = ({ title, description, pre, current, body, share = {} }) => `<!DOCTYPE html>
 <html lang="${esc(site.language || 'en')}">
 <head>
 <meta charset="utf-8">
@@ -159,6 +173,8 @@ ${list.map(a => `<li><a href="${articleHref(a, pre)}"><time datetime="${esc(a.da
 <title>${esc(title)}</title>
 <meta name="claude:search" content="A newspaper-style website for a game server community, with a blackletter masthead, section navigation, a three-column front page with a lead story, section pages, article pages and a market board of item prices. The Guilds and Events sections and the market board use public data from the server's site, with sources linked; the News section holds interviews with players; the Roleplay and Opinion sections hold character pages and columns, and the Trade page holds classified ads, all sent in by players and approved by the editor.">
 <meta name="description" content="${esc(description)}">
+<meta name="theme-color" content="#7d2420">
+${og({ title: share.title || title, description, ...share })}
 ${fontsHref ? `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${esc(fontsHref)}">` : `<link rel="preload" href="${pre}assets/fonts/unifrakturcook-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${pre}assets/fonts/im-fell-double-pica-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>`}
 <link rel="stylesheet" href="${pre}assets/style.css">
@@ -310,7 +326,7 @@ ${s.slug === 'guilds' ? guildNumbers(true) : ''}${s.slug === 'trade' && market ?
 ${bands}
 ${opinion}
 ${writeBand(pre)}`;
-    return page({ title: `${site.name}: ${site.tagline}`, description: site.tagline, pre, current: null, body });
+    return page({ title: `${site.name}: ${site.tagline}`, description: site.tagline, pre, current: null, body, share: { title: site.name, path: '' } });
   }
 
   // ---------- Writing for the paper ----------
@@ -359,7 +375,7 @@ ${!lead && s.slug === 'trade' ? `<section class="related" aria-labelledby="else-
   <div>${s.slug === 'guilds' ? guildNumbers() : ''}${latestList(others, pre, 'Elsewhere in the paper')}</div>
 </div>`}
 </div>`;
-    return page({ title: `${s.name} | ${site.name}`, description: s.blurb || s.name, pre, current: s.slug, body });
+    return page({ title: `${s.name} | ${site.name}`, description: s.blurb || s.name, pre, current: s.slug, body, share: { path: `section/${s.slug}.html` } });
   }
 
   // ---------- Market page ----------
@@ -374,7 +390,7 @@ ${!lead && s.slug === 'trade' ? `<section class="related" aria-labelledby="else-
 <aside class="sources"><h2>How this board works</h2><p>Every 30 minutes the paper reads the public market page and the wealth ranking on runeteria.com. Prices are the lowest listing at that moment. Price history, changes and trends are kept by this paper from those readings, so they start from the day the board began. Coins: 100 copper make 1 silver, 100 silver make 1 gold.</p><p>${esc(NOT_AFFILIATED)}</p></aside>
 </div>
 <script>{const f=m=>m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago';for(const e of document.querySelectorAll('[data-ago]'))e.textContent=f(Math.round((Date.now()-Date.parse(e.dataset.ago))/60000))}</script>`;
-    return page({ title: `Market board | ${site.name}`, description: 'Prices and trade on the Runeteria market', pre, current: 'market', body });
+    return page({ title: `Market board | ${site.name}`, description: 'Prices and trade on the Runeteria market', pre, current: 'market', body, share: { path: 'market.html' } });
   }
 
   // ---------- Article pages ----------
@@ -467,7 +483,7 @@ ${!lead && s.slug === 'trade' ? `<section class="related" aria-labelledby="else-
 ${articleBody(a, pre)}
 ${related.length ? `<section class="related" aria-labelledby="rel"><h2 id="rel">More in ${esc(secBySlug[a.section]?.name || 'this section')}</h2><div class="grid4">${related.map(r => card(r, pre)).join('')}</div></section>` : ''}
 </div>`;
-    return page({ title: `${a.headline} | ${site.name}`, description: a.standfirst || a.headline, pre, current: a.section, body });
+    return page({ title: `${a.headline} | ${site.name}`, description: a.standfirst || a.headline, pre, current: a.section, body, share: { title: a.headline, path: `article/${a.slug}.html`, type: 'article', card: cardFor(a.slug), image: a.image?.src || '' } });
   }
 
   // ---------- About and 404 ----------
@@ -481,7 +497,7 @@ ${related.length ? `<section class="related" aria-labelledby="rel"><h2 id="rel">
       <dl>${(per.facts || []).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${cell(v)}</dd></div>`).join('')}</dl>
       ${prof ? `<p class="ibsrc">From ${extLink(prof.url, `the public profile of ${prof.handle || per.name}`)} on runeteria.com, read ${esc(prof.read)}.${per.factsNote ? ` ${esc(per.factsNote)}` : ''}</p>` : ''}
     </aside>` : '';
-    return page({ title: `About | ${site.name}`, description: ab.standfirst || 'About', pre, current: null, body: `<div class="wrap"><article class="article charpage interview aboutpage">
+    return page({ title: `About | ${site.name}`, description: ab.standfirst || 'About', pre, current: null, share: { path: 'about.html', card: cardFor('about') }, body: `<div class="wrap"><article class="article charpage interview aboutpage">
   <h1>About ${esc(site.name)}</h1>
   <p class="stand">${esc(ab.standfirst || '')}</p>
   ${per.name ? `<div class="byline"><span>By <strong>${esc(per.name)}</strong>, editor</span></div>` : ''}
