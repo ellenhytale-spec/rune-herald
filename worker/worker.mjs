@@ -89,11 +89,14 @@ async function readUntil(res, endMarker, afterMarker) {
 
 // The totals strip: "627 shops · 4,262 listings · 606 sold today". Only the text just before each
 // "sold today" is cleaned of tags, not the whole page.
-const STATS = /(\d[\d,]*)\s*shops\D{0,12}?(\d[\d,]*)\s*listings\D{0,12}?(\d[\d,]*)\s*sold today/;
+// runeteria.com changed “sold today” to “Sales in 24h” (and capitalised the labels) on 20 Dec 2026; both forms are read.
+const STATS = /(\d[\d,]*)\s*shops\D{0,12}?(\d[\d,]*)\s*listings\D{0,12}?(\d[\d,]*)\s*(?:sold today|sales in 24h)/i;
 function marketTotals(h) {
-  for (let k = h.indexOf('sold today'); k >= 0; k = h.indexOf('sold today', k + 10)) {
-    const m = h.slice(Math.max(0, k - 2000), k + 10).replace(/<!--.*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').match(STATS);
-    if (m) return m;
+  for (const key of ['Sales in 24h', 'sold today']) {
+    for (let k = h.indexOf(key); k >= 0; k = h.indexOf(key, k + key.length)) {
+      const m = h.slice(Math.max(0, k - 2000), k + key.length).replace(/<!--.*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').match(STATS);
+      if (m) return m;
+    }
   }
   return null;
 }
@@ -107,7 +110,7 @@ export function parseMarket(h) {
     const pc = row.includes('_cellPrice') ? row.slice(row.indexOf('_cellPrice')) : '';
     const label = pc.match(/aria-label="([^"]+)"/)?.[1];
     items.push({
-      id, name: decode(row.match(/_rowName"[^>]*>([^<]+)</)?.[1] || id), cat: decode(row.match(/_rowCat">([^<]*)</)?.[1] || ''),
+      id, name: decode((row.match(/_rowName\b[^>]*>([^<]+)</)?.[1] || id).trim()), cat: decode(row.match(/_rowCat">([^<]*)</)?.[1] || ''),
       available: int(row.match(/([\d,]+) available</)?.[1]), soldWeek: int(row.match(/([\d,]+) sold this week</)?.[1]),
       sellers: int(row.match(/_cellSellers"[^>]*>([\d,]+)</)?.[1]),
       price: label ? coins(label) : />Free</.test(pc) ? 0 : null,

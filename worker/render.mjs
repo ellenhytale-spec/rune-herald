@@ -260,7 +260,7 @@ ${srcNote}
     const t = market.totals || {};
     const top = market.lists?.bestSellers?.[0];
     return `<div class="figures" aria-label="Market at a glance">
-<div class="fig big"><b>${t.soldToday != null ? fmt(t.soldToday) : '—'}</b><span>items sold today</span></div>
+<div class="fig big"><b>${t.soldToday != null ? fmt(t.soldToday) : '—'}</b><span>sales in 24h</span></div>
 <div class="fig"><b>${t.shops != null ? fmt(t.shops) : '—'}</b><span>shops</span></div>
 <div class="fig"><b>${t.listings != null ? fmt(t.listings) : '—'}</b><span>listings</span></div>
 <div class="fig"><b>${top ? esc(top.name) : '—'}</b><span>top seller this week</span></div>
