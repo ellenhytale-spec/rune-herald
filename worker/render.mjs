@@ -7,6 +7,9 @@
 //   market  market summary (see worker summarize()), or null
 //   pre     link prefix: '../'-style relative paths for the static preview, '/' for the Worker
 //   fontsHref  stylesheet URL for web fonts when the fonts are not stored with the site
+//   week    the weekly players page (see extras.mjs buildWeek), or null; events: calendar entries
+//   avatar  name -> picture URL for the weekly page, or null; exclude: names left off it; ics: event -> .ics URL
+import { weekBody, weekBand, adviceItems, adviceBody, adviceBand, calendarBand } from './extras.mjs';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -103,7 +106,7 @@ export function adCard(ad, pre) {
 </article>`;
 }
 
-export function createRenderer({ site, guilds = null, market = null, ads = [], adDays = 14, pre: root = '', fontsHref = null }) {
+export function createRenderer({ site, guilds = null, market = null, ads = [], adDays = 14, pre: root = '', fontsHref = null, week = null, events = [], avatar = null, exclude = [], ics = null, example = false }) {
   const sections = site.sections;
   const secBySlug = Object.fromEntries(sections.map(s => [s.slug, s]));
   const all = site.placeholders ? [...site.articles, ...placeholderArticles(site)] : site.articles;
@@ -187,6 +190,7 @@ ${fontsHref ? `<link rel="preconnect" href="https://fonts.googleapis.com"><link 
 <nav class="nav" aria-label="Sections"><ul>
 ${sections.map(s => `<li><a href="${sectionHref(s.slug, pre)}"${current === s.slug ? ' aria-current="page"' : ''}>${esc(s.name)}</a></li>`).join('')}
 ${market ? `<li><a href="${pre}market.html"${current === 'market' ? ' aria-current="page"' : ''}>Market</a></li>` : ''}
+${week ? `<li><a href="${pre}week.html"${current === 'week' ? ' aria-current="page"' : ''}>This week</a></li>` : ''}
 </ul></nav>
 <main id="main">
 ${body}
@@ -197,6 +201,8 @@ ${body}
 <ul>
 ${sections.map(s => `<li><a href="${sectionHref(s.slug, pre)}">${esc(s.name)}</a></li>`).join('')}
 ${market ? `<li><a href="${pre}market.html">Market</a></li>` : ''}
+${week ? `<li><a href="${pre}week.html">This week</a></li>` : ''}
+<li><a href="${pre}advice.html">Advice for new players</a></li>
 <li><a href="${pre}write.html">Write for us</a></li>
 <li><a href="${pre}rules.html">Rules</a></li>
 <li><a href="${pre}about.html">About</a></li>
@@ -291,6 +297,9 @@ ${miniList('Biggest price moves', L.movers, it => change(it), 'Change since the 
 <p class="mnote">* Price not reliable: ${esc(market.unreliableNote || 'only one or two units listed, or a price above what any wallet can hold.')}</p>`;
   }
 
+  // What the weekly page, the advice page and the calendar need from the renderer.
+  const xh = pre => ({ pre, avatar, exclude, ics: ics ? e => ics(e, pre) : null });
+
   // ---------- Front page ----------
   function frontPage() {
     const pre = P(0);
@@ -305,7 +314,7 @@ ${miniList('Biggest price moves', L.movers, it => change(it), 'Change since the 
       if (!list.length) return '';
       return `<section class="wrap band" aria-labelledby="band-${s.slug}">
 <header><h2 id="band-${s.slug}">${esc(s.name)}</h2><a class="more" href="${sectionHref(s.slug, pre)}">All ${esc(s.name.toLowerCase())}</a></header>
-${s.slug === 'guilds' ? guildNumbers(true) : ''}${s.slug === 'trade' && market ? `${marketFigures()}<p class="mlink"><a href="${pre}market.html">Open the market board</a></p>` : ''}
+${s.slug === 'guilds' ? guildNumbers(true) : ''}${s.slug === 'trade' && market ? `${marketFigures()}<p class="mlink"><a href="${pre}market.html">Open the market board</a></p>` : ''}${s.slug === 'events' ? calendarBand(events, xh(pre), { compact: true }) : ''}
 <div class="grid4">${list.map(a => card(a, pre)).join('')}</div>
 </section>`;
     }).join('\n');
@@ -323,7 +332,9 @@ ${s.slug === 'guilds' ? guildNumbers(true) : ''}${s.slug === 'trade' && market ?
 </section>
 <p class="sample">${sampleNote()}</p>
 </div>
+${weekBand(week, xh(pre))}
 ${bands}
+${adviceBand(adviceItems(articles), xh(pre))}
 ${opinion}
 ${writeBand(pre)}`;
     return page({ title: `${site.name}: ${site.tagline}`, description: site.tagline, pre, current: null, body, share: { title: site.name, path: '' } });
@@ -348,10 +359,11 @@ ${ads.length ? `${kinds.length > 1 ? `<div class="adfilter" role="group" aria-la
   const writeBox = (slug, pre) => CTA[slug] ? `<aside class="writebox"><p>${esc(CTA[slug].text)} The editor reads every entry before it goes up.</p><p class="wb-links"><a class="button" href="${pre}${CTA[slug].href}">${esc(CTA[slug].label)}</a><a href="${pre}rules.html">Read the rules</a></p></aside>` : '';
   const writeBand = pre => `<section class="wrap band writeband" aria-labelledby="band-write">
 <header><h2 id="band-write">Write for the Herald</h2><a class="more" href="${pre}rules.html">Rules</a></header>
-<div class="wb-grid three">
+<div class="wb-grid four">
 <div><h3>Your character, in print</h3><p>Fill in a short template and your character gets a wiki-style page with your avatar.</p><a class="button" href="${pre}write/character.html">Create a character page</a></div>
 <div><h3>Your column</h3><p>Write about life on the server under your in-game name, with pictures.</p><a class="button" href="${pre}write/column.html">Write a column</a></div>
 <div><h3>Your trade ad</h3><p>Selling, buying, swapping or offering a service? Place a free ad on the Trade page.</p><a class="button" href="${pre}write/ad.html">Place an ad</a></div>
+<div><h3>Your event</h3><p>Hosting a festival, contest or meet-up? Put it on the calendar so the whole server knows.</p><a class="button" href="${pre}write/event.html">Add an event</a></div>
 </div>
 </section>`;
 
@@ -366,7 +378,7 @@ ${ads.length ? `${kinds.length > 1 ? `<div class="adfilter" role="group" aria-la
     const body = `
 <div class="wrap">
 <header class="sechead"><h1>${esc(s.name)}</h1>${s.blurb ? `<p>${esc(s.blurb)}</p>` : ''}</header>
-${tradeTop}${s.slug === 'trade' ? classifieds(pre) : writeBox(s.slug, pre)}
+${tradeTop}${s.slug === 'trade' ? classifieds(pre) : s.slug === 'events' ? calendarBand(events, xh(pre)) : writeBox(s.slug, pre)}
 ${!lead && s.slug === 'trade' ? `<section class="related" aria-labelledby="else-h"><h2 id="else-h">Elsewhere in the paper</h2><div class="grid4">${others.slice(0, 4).map(o => card(o, pre)).join('')}</div></section>` : `<div class="secgrid">
   <div>
     ${lead ? `<div class="lead story"><a href="${articleHref(lead, pre)}">${picture(cropped(lead.image), pre, true)}<h2>${esc(lead.headline)}</h2><p class="stand">${esc(lead.standfirst)}</p></a><p class="meta">By ${esc(lead.author)}, ${esc(longDate(lead.date))}</p></div>` : `<p class="empty">${CTA[s.slug] ? esc(CTA[s.slug].empty) : 'No stories in this section yet.'}</p>`}
@@ -486,6 +498,17 @@ ${related.length ? `<section class="related" aria-labelledby="rel"><h2 id="rel">
     return page({ title: `${a.headline} | ${site.name}`, description: a.standfirst || a.headline, pre, current: a.section, body, share: { title: a.headline, path: `article/${a.slug}.html`, type: 'article', card: cardFor(a.slug), image: a.image?.src || '' } });
   }
 
+  // ---------- This week, advice ----------
+  function weekPage() {
+    if (!week) return null;
+    const pre = P(0);
+    return page({ title: `This week on Runeteria | ${site.name}`, description: 'Who played, levelled and earned the most this week, and which guilds grew fastest.', pre, current: 'week', body: weekBody(week, xh(pre), { example }), share: { path: 'week.html', card: cardFor('week') } });
+  }
+  function advicePage() {
+    const pre = P(0);
+    return page({ title: `Advice from veterans | ${site.name}`, description: 'What experienced players tell someone logging in to Runeteria for the first time.', pre, current: null, body: adviceBody(adviceItems(articles), xh(pre)), share: { path: 'advice.html', card: cardFor('advice') } });
+  }
+
   // ---------- About and 404 ----------
   const about = () => {
     const ab = site.about, pre = P(0);
@@ -508,5 +531,5 @@ ${related.length ? `<section class="related" aria-labelledby="rel"><h2 id="rel">
   };
   const notFound = () => page({ title: `Page not found | ${site.name}`, description: 'Page not found', pre: '/', current: null, body: `<div class="wrap notfound"><h1>This page doesn't exist</h1><p>The story may have moved, or the link has a typo.</p><p><a href="/">Go to the front page</a></p></div>` });
 
-  return { frontPage, sectionPage, articlePage, marketPage, about, notFound, sections, articles, shell: page, P, articleBody, NOT_AFFILIATED };
+  return { frontPage, sectionPage, articlePage, marketPage, weekPage, advicePage, about, notFound, sections, articles, shell: page, P, articleBody, NOT_AFFILIATED };
 }

@@ -39,3 +39,8 @@ CREATE INDEX IF NOT EXISTS media_submission ON media (submission_id);
 -- Spam limits: a salted hash of the sender's address and the time, deleted after one day.
 CREATE TABLE IF NOT EXISTS ratelimit (key TEXT NOT NULL, at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS ratelimit_key ON ratelimit (key, at);
+
+-- The daily reading of a few public leaderboards, for the weekly players page. Kept for 16 days.
+-- board: 'general.playtime' (num = minutes), 'prof.total_level' (num = level, num2 = XP), 'general.gold' (num = copper),
+-- 'guild.top' (num = guild XP, num2 = guild level), 'guild.members' (num = members). key: the player's or guild's id.
+CREATE TABLE IF NOT EXISTS ps (day TEXT NOT NULL, board TEXT NOT NULL, key TEXT NOT NULL, name TEXT, rank INTEGER, num INTEGER, num2 INTEGER, PRIMARY KEY (day, board, key));

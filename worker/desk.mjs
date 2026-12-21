@@ -1,7 +1,7 @@
 // The Worker side of writing for the paper: entries and their pictures go into D1 and wait
 // at the editor's desk (/admin) until the editor publishes them.
 // The desk key is the Worker secret ADMIN_KEY, which the editor sets in the Cloudflare dashboard.
-import { FORMS, LIMITS, checkEntry, flagsFor, entryToArticle, entryToAd, rulesPage, writePage, entryForm, thanksPage, errorPage, deskLogin, deskPage } from './community.mjs';
+import { FORMS, LIMITS, checkEntry, flagsFor, entryToArticle, entryToAd, entryToEvent, rulesPage, writePage, entryForm, thanksPage, errorPage, deskLogin, deskPage } from './community.mjs';
 
 const enc = new TextEncoder();
 const page = (body, status = 200, headers = {}) => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...headers } });
@@ -146,7 +146,7 @@ async function deskView(env, r, tab, csrf) {
   ]);
   const media = await mediaFor(env, rows.results.map(x => x.id));
   const items = rows.results.map(x => ({ ...x, flags: JSON.parse(x.flags || '[]') }));
-  const articleFor = it => { try { if (it.kind === 'ad') return entryToAd(asEntry(it, media), { date: (it.status === 'published' && it.updated || it.created).slice(0, 16), mediaUrl: id => `media/${id}` }); return entryToArticle(asEntry(it, media), { slug: it.slug || 'preview', date: it.created.slice(0, 16), mediaUrl: id => `media/${id}` }); } catch { return null; } };
+  const articleFor = it => { try { if (it.kind === 'event') return entryToEvent(asEntry(it, media), { mediaUrl: id => `media/${id}` }); if (it.kind === 'ad') return entryToAd(asEntry(it, media), { date: (it.status === 'published' && it.updated || it.created).slice(0, 16), mediaUrl: id => `media/${id}` }); return entryToArticle(asEntry(it, media), { slug: it.slug || 'preview', date: it.created.slice(0, 16), mediaUrl: id => `media/${id}` }); } catch { return null; } };
   return deskPage(r, { tab, counts: Object.fromEntries(counts.results.map(c => [c.status, c.n])), items, csrf, articleFor });
 }
 
@@ -155,8 +155,9 @@ async function act(env, site, fd) {
   const row = await env.DB.prepare('SELECT * FROM submission WHERE id = ?').bind(id).first();
   if (!row) return;
   const now = new Date().toISOString();
-  if (action === 'publish' && row.kind === 'ad') {
-    // Ads are not articles: they show on the Trade page for a set number of days from now.
+  if (action === 'publish' && (row.kind === 'ad' || row.kind === 'event')) {
+    // Ads and events are not articles: ads show on the Trade page for a set number of days from now,
+    // events on the calendar until they are over.
     await env.DB.prepare("UPDATE submission SET status = 'published', slug = NULL, note = NULL, updated = ? WHERE id = ?").bind(now, id).run();
   } else if (action === 'publish') {
     const v = JSON.parse(row.json);
@@ -199,7 +200,7 @@ export async function desk(request, env, p, url, load) {
   if (p === '/rules' && get) return page(rulesPage((await load()).r, '/'), 200, PUBLIC);
   if (p === '/write' && get) return page(writePage((await load()).r, '/'), 200, PUBLIC);
   if (p === '/write/thanks' && get) { const k = url.searchParams.get('kind'); return page(thanksPage((await load()).r, FORMS[k] ? k : 'character', '/')); }
-  const kind = { '/write/character': 'character', '/write/column': 'column', '/write/ad': 'ad' }[p] || null;
+  const kind = { '/write/character': 'character', '/write/column': 'column', '/write/ad': 'ad', '/write/event': 'event' }[p] || null;
   if (kind && get) return page(entryForm((await load()).r, kind, { pre: '/' }), 200, PUBLIC);
   if (kind && post) return submit(request, env, kind, load);
 

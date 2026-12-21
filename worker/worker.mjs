@@ -4,9 +4,12 @@
 //   "0,30 * * * *"  market  -> snap + item rows
 //   "15,45 * * * *" wealth  -> wealth rows
 //   "5,35 * * * *"  summary -> meta 'market' (the board the pages show), prunes data older than 30 days
+//   "25,55 * * * *" weekly  -> on Mondays, the market report article first; otherwise the next pages of the
+//                              daily leaderboard reading (extras.mjs), and meta 'week' once a day's reading is complete
 import { createRenderer, showThroughSvg } from './render.mjs';
 import { desk } from './desk.mjs';
-import { ADS, entryToAd } from './community.mjs';
+import { ADS, entryToAd, entryToEvent } from './community.mjs';
+import { sweepTick, marketReport, reportSlug, icsFor } from './extras.mjs';
 
 const FONTS = 'https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+Double+Pica:ital@0;1&family=IM+Fell+English+SC&family=UnifrakturCook:wght@700&display=swap';
 const UA = 'TheRuneHerald/1.0 (independent community newspaper; reads the public market every 30 minutes)';
@@ -17,15 +20,22 @@ const COIN = { copper: 1, bronze: 1, silver: 100, gold: 10000 };
 
 // ---------- pages ----------
 async function loadContent(env) {
-  const [meta, arts, adRows] = await env.DB.batch([
-    env.DB.prepare("SELECT key, json FROM meta WHERE key IN ('site','guilds','market')"),
+  const now = new Date().toISOString();
+  const [meta, arts, adRows, evRows] = await env.DB.batch([
+    env.DB.prepare("SELECT key, json FROM meta WHERE key IN ('site','guilds','market','week')"),
     env.DB.prepare('SELECT json FROM articles'),
     // Published trade ads that are still within their days on the Trade page, with their picture if any.
     env.DB.prepare("SELECT s.id, s.json, s.updated, m.id AS mid, m.width, m.height FROM submission s LEFT JOIN media m ON m.submission_id = s.id AND m.slot = 'image1' WHERE s.kind = 'ad' AND s.status = 'published' AND s.updated >= ? ORDER BY s.updated DESC LIMIT ?").bind(new Date(Date.now() - ADS.days * 86400e3).toISOString(), ADS.max),
+    // Published events that are not over yet, soonest first.
+    env.DB.prepare("SELECT s.id, s.json, m.id AS mid, m.width, m.height FROM submission s LEFT JOIN media m ON m.submission_id = s.id AND m.slot = 'image1' WHERE s.kind = 'event' AND s.status = 'published' AND json_extract(s.json, '$.endUtc') >= ? ORDER BY json_extract(s.json, '$.startUtc') LIMIT 40").bind(now),
   ]);
   const m = Object.fromEntries(meta.results.map(r => [r.key, JSON.parse(r.json)]));
   const ads = adRows.results.map(a => entryToAd({ id: a.id, values: JSON.parse(a.json), media: a.mid ? [{ id: a.mid, slot: 'image1', width: a.width, height: a.height }] : [] }, { date: a.updated.slice(0, 16), mediaUrl: id => `media/${id}` }));
-  return { site: { ...m.site, articles: arts.results.map(r => JSON.parse(r.json)) }, guilds: m.guilds || null, market: m.market || null, ads, adDays: ADS.days };
+  const sent = evRows.results.map(e => entryToEvent({ id: e.id, values: JSON.parse(e.json), media: e.mid ? [{ id: e.mid, slot: 'image1', width: e.width, height: e.height }] : [] }, { mediaUrl: id => `media/${id}` }));
+  // The editor's own entries (meta 'site'.events) and the ones players sent in.
+  const events = [...(m.site.events || []), ...sent].filter(e => e.endUtc >= now).sort((a, b) => a.startUtc.localeCompare(b.startUtc));
+  return { site: { ...m.site, articles: arts.results.map(r => JSON.parse(r.json)) }, guilds: m.guilds || null, market: m.market || null, ads, adDays: ADS.days,
+    week: m.week || { day: null }, events, avatar: name => `/avatar/${encodeURIComponent(name)}`, exclude: m.site.weekExclude || [], ics: (e, pre) => `${pre}event/${e.id}.ics` };
 }
 
 const send = (body, type, status = 200, maxAge = 60) => new Response(body, { status, headers: { 'content-type': type, 'cache-control': `public, max-age=${maxAge}` } });
@@ -40,6 +50,26 @@ async function handle(request, env) {
     const img = await fetch(`${IMAGES}/${name}`, { cf: { cacheTtl: 86400, cacheEverything: true } });
     if (!img.ok) return send('Not found', 'text/plain', 404);
     return new Response(img.body, { headers: { 'content-type': IMAGE_TYPES[ext], 'cache-control': 'public, max-age=86400' } });
+  }
+  // Head pictures for the weekly page, only for players on this week's lists.
+  const av = p.match(/^\/avatar\/([A-Za-z0-9_]{2,32})$/);
+  if (av) {
+    const w = await env.DB.prepare("SELECT json FROM meta WHERE key = 'week'").first();
+    const L = w ? JSON.parse(w.json).lists || {} : {};
+    const listed = ['played', 'levels', 'earned'].some(k => (L[k] || []).some(r => String(r.name).toLowerCase() === av[1].toLowerCase()));
+    if (!listed) return send('Not found', 'text/plain', 404);
+    let img;
+    try { img = await fetch(`https://runeteria.com/api/avatar?username=${av[1]}&size=128&dimension=2d&crop=head`, { headers: { 'user-agent': UA }, cf: { cacheTtl: 86400, cacheEverything: true } }); }
+    catch { return send('Not found', 'text/plain', 404); }
+    const type = (img.headers.get('content-type') || '').split(';')[0];
+    if (!img.ok || !['image/png', 'image/webp', 'image/jpeg', 'image/gif'].includes(type)) return send('Not found', 'text/plain', 404);
+    return new Response(img.body, { headers: { 'content-type': type, 'cache-control': 'public, max-age=86400' } });
+  }
+  const ev = p.match(/^\/event\/([A-Za-z0-9-]{1,64})\.ics$/);
+  if (ev) {
+    const e = (await loadContent(env)).events.find(x => x.id === ev[1]);
+    if (!e) return send('Not found', 'text/plain', 404);
+    return new Response(icsFor(e, `${url.origin}/section/events#ev-${e.id}`), { headers: { 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': `attachment; filename="${e.id}.ics"`, 'cache-control': 'public, max-age=300' } });
   }
   if (p.startsWith('/assets/')) {
     const f = await env.DB.prepare('SELECT type, body FROM files WHERE path = ?').bind(p.slice(8)).first();
@@ -61,6 +91,8 @@ async function handle(request, env) {
   if (p === '/index') page = r.frontPage();
   else if (p === '/about') page = r.about();
   else if (p === '/market') page = r.marketPage();
+  else if (p === '/week') page = r.weekPage();
+  else if (p === '/advice') page = r.advicePage();
   else if (p.startsWith('/section/')) page = r.sectionPage(p.slice(9));
   else if (p.startsWith('/article/')) page = r.articlePage(p.slice(9));
   return page ? send(page, 'text/html; charset=utf-8') : send(r.notFound(), 'text/html; charset=utf-8', 404);
@@ -201,6 +233,23 @@ async function summarize(env) {
   console.log(JSON.stringify({ job: 'summary', items: items.length }));
 }
 
+// ---------- the weekly jobs ----------
+// On Mondays from 07:00 UTC the market report is written first (once); every other run reads the next
+// pages of today's leaderboards. The very first run writes a report straight away.
+async function weekly(env) {
+  const now = new Date();
+  const last = await env.DB.prepare("SELECT json FROM meta WHERE key = 'report'").first();
+  const slug = reportSlug(now);
+  if (!last || (now.getUTCDay() === 1 && now.getUTCHours() >= 7 && JSON.parse(last.json).slug !== slug)) {
+    const a = await marketReport(env, { now, maxWallet: MAX_WALLET });
+    await env.DB.prepare("INSERT INTO meta (key, json) VALUES ('report', ?) ON CONFLICT(key) DO UPDATE SET json = excluded.json").bind(JSON.stringify({ slug: a?.slug || slug, at: now.toISOString() })).run();
+    console.log(JSON.stringify({ job: 'report', slug: a?.slug || null }));
+    return;
+  }
+  const out = await sweepTick(env, { ua: UA, perTick: 20, now });
+  console.log(JSON.stringify({ job: 'sweep', ...out }));
+}
+
 export default {
   async fetch(request, env) {
     try { return await handle(request, env); }
@@ -212,5 +261,6 @@ export default {
     if (c === '0,30 * * * *') await collectMarket(env);
     else if (c === '15,45 * * * *') await collectWealth(env);
     else if (c === '5,35 * * * *') await summarize(env);
+    else if (c === '25,55 * * * *') await weekly(env);
   },
 };
