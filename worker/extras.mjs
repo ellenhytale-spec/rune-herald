@@ -175,17 +175,19 @@ const stampIn = (iso, tz) => {
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 };
 export const reportSlug = now => `market-week-${isoDay(now)}`;
+export const NOT_STAFF = "lower(name) NOT IN (SELECT lower(value) FROM json_each(ifnull((SELECT json_extract(json, '$.weekExclude') FROM meta WHERE key = 'site'), '[]')))";
 
 export async function marketReport(env, { now = new Date(), tz = 'Europe/Belgrade', maxWallet = 99999999 } = {}) {
   const last = await env.DB.prepare('SELECT * FROM snap WHERE shops IS NOT NULL ORDER BY id DESC LIMIT 1').first();
   if (!last) return null;
   const since = new Date(Date.parse(last.at) - 7 * 86400e3).toISOString();
   const first = await env.DB.prepare('SELECT * FROM snap WHERE at >= ? ORDER BY id LIMIT 1').bind(since).first();
+  // Staff accounts (meta 'site'.weekExclude) are left out of the richest players.
   const [a, b, w0, w1] = await env.DB.batch([
     env.DB.prepare('SELECT item_id, name, price, available, sold_week FROM item WHERE snap_id = ?').bind(first.id),
     env.DB.prepare('SELECT item_id, name, price, available, sold_week FROM item WHERE snap_id = ?').bind(last.id),
-    env.DB.prepare('SELECT rank, name, label FROM wealth WHERE at = (SELECT min(at) FROM wealth WHERE at >= ?) ORDER BY rank').bind(first.at),
-    env.DB.prepare('SELECT rank, name, label FROM wealth WHERE at = (SELECT max(at) FROM wealth) ORDER BY rank'),
+    env.DB.prepare(`SELECT rank, name, label, copper FROM wealth WHERE at = (SELECT min(at) FROM wealth WHERE at >= ?) AND ${NOT_STAFF} ORDER BY rank`).bind(first.at),
+    env.DB.prepare(`SELECT rank, name, label, copper FROM wealth WHERE at = (SELECT max(at) FROM wealth) AND ${NOT_STAFF} ORDER BY rank`),
   ]);
   const ok = x => x && x.price != null && x.price <= maxWallet && x.available != null && x.available > 2;
   const was = Object.fromEntries(a.results.map(x => [x.item_id, x]));
@@ -209,8 +211,9 @@ export async function marketReport(env, { now = new Date(), tz = 'Europe/Belgrad
   if (up.length) body.push(h2('Getting pricier'), p(`${list(moved(up, 'rose'))}. The cheapest listings decide these prices, so a single seller leaving can move them a lot.`));
   if (down.length) body.push(h2('Getting cheaper'), p(`${list(moved(down, 'fell'))}.`));
   if (low.length) body.push(h2('Running low'), p(`At the pace they are selling, the stock on offer would run out first for ${list(low.map(x => `${x.name} (${fmt(x.available)} listed, ${daysLeft(x.days)} of sales)`))}.`));
-  const r0 = w0.results[0], r1 = w1.results[0];
-  if (r1) body.push(h2('Richest player'), p(r0 && r0.name !== r1.name ? `${r1.name} is now the richest player on the server, with ${r1.label}. On ${d0}, ${r0.name} was at the top with ${r0.label}.` : `${r1.name} is still the richest player on the server, with ${r1.label}.`));
+  const r1 = w1.results[0], before = r1 && w0.results.find(r => r.name === r1.name);
+  const change = before && before.copper != null && r1.copper != null && before.copper !== r1.copper ? `, ${before.copper < r1.copper ? 'up' : 'down'} from ${before.label} on ${d0}` : '';
+  if (r1) body.push(h2('Richest player'), p(`${r1.name} is the richest player on the server, with ${r1.label}${change}.`));
   body.push({ type: 'facts', title: 'The market at a glance', rows: [['Sales in the last 24 hours', fmt(last.sold_today)], ['Shops', fmt(last.shops)], ['Listings', fmt(last.listings)], ['Items followed', 'The 50 most traded'], ['Period', `${d0} to ${d1}`]], source: { label: 'the runeteria.com market', url: 'https://runeteria.com/market' } });
   body.push(p('Prices move all the time. The market board on the Trade page is updated every 30 minutes.'));
   const lead = [...moves].sort((x, y) => Math.abs(y.p1 - y.p0) - Math.abs(x.p1 - x.p0))[0];

@@ -9,7 +9,7 @@
 import { createRenderer, showThroughSvg } from './render.mjs';
 import { desk } from './desk.mjs';
 import { ADS, entryToAd, entryToEvent } from './community.mjs';
-import { sweepTick, marketReport, reportSlug, icsFor } from './extras.mjs';
+import { sweepTick, marketReport, reportSlug, icsFor, NOT_STAFF } from './extras.mjs';
 
 const FONTS = 'https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+Double+Pica:ital@0;1&family=IM+Fell+English+SC&family=UnifrakturCook:wght@700&display=swap';
 const UA = 'TheRuneHerald/1.0 (independent community newspaper; reads the public market every 30 minutes)';
@@ -191,7 +191,7 @@ async function summarize(env) {
   const [cur, hist, wealth] = await env.DB.batch([
     env.DB.prepare('SELECT item_id, name, cat, price, available, sold_week, sellers FROM item WHERE snap_id = ? ORDER BY sold_week DESC').bind(latest.id),
     env.DB.prepare("SELECT item_id, group_concat(ifnull(price, ''), ',') AS prices FROM (SELECT item.item_id, item.price FROM item JOIN snap ON snap.id = item.snap_id WHERE snap.at >= ? ORDER BY snap.id) GROUP BY item_id").bind(since),
-    env.DB.prepare('SELECT rank, name, label FROM wealth WHERE at = (SELECT max(at) FROM wealth) ORDER BY rank LIMIT 5'),
+    env.DB.prepare(`SELECT rank, name, label FROM wealth WHERE at = (SELECT max(at) FROM wealth) AND ${NOT_STAFF} ORDER BY rank LIMIT 5`),
   ]);
   const series = Object.fromEntries(hist.results.map(r => [r.item_id, r.prices.split(',').map(x => (x === '' ? null : +x))]));
   const items = cur.results.map(r => {
@@ -220,7 +220,7 @@ async function summarize(env) {
       glut: pick(ok.filter(it => it.weeks != null && it.weeks >= 5 && (it.price ?? 0) <= 1).sort((a, b) => b.weeks - a.weeks)),
       movers: pick(ok.filter(it => it.change != null && it.change !== 0).sort((a, b) => Math.abs(b.change) - Math.abs(a.change))),
     },
-    wealth: wealth.results,
+    wealth: wealth.results.map((w, i) => ({ ...w, rank: i + 1 })),
     unreliableNote: 'only one or two units listed, or a price above what any wallet can hold (99,999,999 copper).',
   };
   const old = new Date(Date.now() - 30 * 86400e3).toISOString();
