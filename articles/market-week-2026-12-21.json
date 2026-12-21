@@ -1,0 +1,98 @@
+{
+ "slug": "market-week-2026-12-21",
+ "section": "trade",
+ "kind": "report",
+ "kicker": "Market report",
+ "author": "The Herald market desk",
+ "date": "2026-12-21T03:25",
+ "headline": "Market week: Wild Berries sells most, Christmas Starlight down 71%",
+ "standfirst": "What sold, what got pricier and what is running low on the Runeteria market, 18 December to 21 December.",
+ "body": [
+  {
+   "type": "p",
+   "text": "The Herald started reading the market on 18 December, so this first report covers the days since then rather than a full week. From next Monday it covers seven."
+  },
+  {
+   "type": "p",
+   "text": "Wild Berries was the busiest item on the market, with 29,000 sold over the last seven days. Cotton (24,292) and Cobblestone (21,100) came next."
+  },
+  {
+   "type": "h2",
+   "text": "Getting pricier"
+  },
+  {
+   "type": "p",
+   "text": "Copper Ingot rose from 2 to 10 copper, Essence of Water from 1 to 5 copper and Iron Ingot from 1 to 3 copper. The cheapest listings decide these prices, so a single seller leaving can move them a lot."
+  },
+  {
+   "type": "h2",
+   "text": "Getting cheaper"
+  },
+  {
+   "type": "p",
+   "text": "Christmas Starlight fell from 99 to 29 copper, Medium Leather from 3 to 2 copper and Wool Scraps from 5 to 4 copper."
+  },
+  {
+   "type": "h2",
+   "text": "Running low"
+  },
+  {
+   "type": "p",
+   "text": "At the pace they are selling, the stock on offer would run out first for Soft Leather (141 listed, less than a day of sales), Soft Hide (483 listed, less than a day of sales) and Wool Fabric (370 listed, about a day of sales)."
+  },
+  {
+   "type": "h2",
+   "text": "Richest player"
+  },
+  {
+   "type": "p",
+   "text": "Enano_ is now the richest player on the server, with 64g. On 18 December, Renadra was at the top with 896g."
+  },
+  {
+   "type": "facts",
+   "title": "The market at a glance",
+   "rows": [
+    [
+     "Sales in the last 24 hours",
+     "796"
+    ],
+    [
+     "Shops",
+     "642"
+    ],
+    [
+     "Listings",
+     "4,401"
+    ],
+    [
+     "Items followed",
+     "The 50 most traded"
+    ],
+    [
+     "Period",
+     "18 December to 21 December"
+    ]
+   ],
+   "source": {
+    "label": "the runeteria.com market",
+    "url": "https://runeteria.com/market"
+   }
+  },
+  {
+   "type": "p",
+   "text": "Prices move all the time. The market board on the Trade page is updated every 30 minutes."
+  }
+ ],
+ "sources": [
+  {
+   "label": "Runeteria market",
+   "url": "https://runeteria.com/market"
+  },
+  {
+   "label": "Wealth ranking",
+   "url": "https://runeteria.com/rankings?group=general&board=general.gold"
+  }
+ ],
+ "sourceNote": "This report is put together automatically every Monday from the public market and wealth ranking on runeteria.com. Only the 50 most traded items are followed, and prices with one or two units listed are left out.",
+ "sourceDate": "21 December"
+}
