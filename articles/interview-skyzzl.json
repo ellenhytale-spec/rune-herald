@@ -1,0 +1,103 @@
+{
+ "slug": "interview-skyzzl",
+ "section": "news",
+ "kind": "interview",
+ "kicker": "Interview",
+ "author": "Ellen",
+ "date": "2026-12-23T18:25",
+ "headline": "Skyzzl, self-declared greedy capitalist: “Do /quests and buy my stuff”",
+ "standfirst": "A Mage of the German guild Zwielicht who runs the market stalls Skyzzl’s Wares, keeps the money secrets hidden and thinks everyone on the server is good to chat with.",
+ "image": {
+  "src": "assets/images/interview-skyzzl.webp",
+  "natural": true,
+  "avatar": true,
+  "portrait": true,
+  "width": 332,
+  "height": 512,
+  "alt": "Skyzzl’s avatar: a wide-brimmed black hat, purple eyes above a dark face mask, and a long black coat with black boots.",
+  "credit": "Avatar: runeteria.com"
+ },
+ "interview": {
+  "name": "Skyzzl",
+  "asker": "Ellen",
+  "profile": {
+   "url": "https://runeteria.com/profile/Skyzzl",
+   "handle": "Skyzzl",
+   "read": "23 December 2026"
+  },
+  "facts": [
+   [
+    "Class",
+    "Level 20 Mage"
+   ],
+   [
+    "Guild",
+    [
+     {
+      "text": "Zwielicht [TWL]",
+      "url": "https://runeteria.com/guilds/zwielicht"
+     }
+    ]
+   ],
+   [
+    "Guild rank",
+    "Member"
+   ],
+   [
+    "Top professions",
+    "Harvesting 54, Magic 52, Defense 48"
+   ],
+   [
+    "Playtime",
+    "9 days 13 hours"
+   ],
+   [
+    "Joined",
+    "12 March 2026"
+   ]
+  ],
+  "intro": "Skyzzl joined Runeteria back in March and has been playing actively again for a few weeks. Level 20 Mage, member of the German guild Zwielicht, and owner of the market stalls Skyzzl’s Wares. The answers are short, and the sales pitch comes at the end.\n\nHere’s the conversation.",
+  "qa": [
+   {
+    "q": "Introduce yourself. Who are you in Runeteria, and how long have you been on the server?",
+    "a": "I’m Skyzzl, and I’m a greedy capitalist. I started months ago, and I’ve been playing actively again for a few weeks now."
+   },
+   {
+    "q": "What first brought you to Runeteria, and what made you stay after the first week?",
+    "a": "The great survival gameplay and the dungeons made me stay, and made me join this server and its great community."
+   },
+   {
+    "q": "How would you describe your playstyle: builder, explorer, fighter, trader, roleplayer, or something else?",
+    "a": "I’m not really a lot of anything. A bit of a builder, a bit of a fighter, and so on."
+   },
+   {
+    "q": "Tell us about your guild. What does it stand for, and what is your role in it?",
+    "a": "My guild is a German guild, and I’m a member in it."
+   },
+   {
+    "q": "If your character could speak for themselves, what would they say about their past and their ambitions?",
+    "a": "I have totally no idea what my character would say for themselves, lol."
+   },
+   {
+    "q": "What’s your strategy for earning coins? Will you share an economy tip, or is that a trade secret?",
+    "a": "I mainly earn my coins by selling stuff on my market stalls, Skyzzl’s Wares. And all my secrets are hidden ^^"
+   },
+   {
+    "q": "What achievement or build are you proudest of, and what did it take to make it happen?",
+    "a": "I’m not really that proud of any of my builds. They’re good-looking, but nothing THAT great."
+   },
+   {
+    "q": "What’s your most memorable moment on the server, the one you still tell other players about?",
+    "a": "I don’t really have a most memorable moment. They’re all kind of equally good."
+   },
+   {
+    "q": "Who in the community has had the biggest impact on your journey, and why?",
+    "a": "I don’t really have someone who’s had that big an impact on me on this server. Everyone’s nice, and it’s good to chat with everyone."
+   },
+   {
+    "q": "What advice would you give a brand-new player who’s logging in for the first time today?",
+    "a": "Do /quests, and buy my stuff ^^ 😄"
+   }
+  ]
+ }
+}
