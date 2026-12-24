@@ -1,0 +1,103 @@
+{
+ "slug": "interview-deithy",
+ "section": "news",
+ "kind": "interview",
+ "kicker": "Interview",
+ "author": "Ellen",
+ "date": "2026-12-24T11:15",
+ "headline": "Deithy the fox has a shrine, a secret den and a soft spot for snacks",
+ "standfirst": "The founder of Sleepy Cat Pen started out as a spiritual fox, got worshipped, robs Aueneg for cheese and has big plans for a certain flamethrower.",
+ "image": {
+  "src": "assets/images/interview-deithy.webp",
+  "natural": true,
+  "avatar": true,
+  "portrait": true,
+  "width": 318,
+  "height": 512,
+  "alt": "Deithy’s avatar: a grey beanie with cat ears, green glasses, pointed elf ears, a purple scarf, a plaid skirt and striped green boots.",
+  "credit": "Avatar: runeteria.com"
+ },
+ "interview": {
+  "name": "Deithy",
+  "asker": "Ellen",
+  "profile": {
+   "url": "https://runeteria.com/profile/Deithy",
+   "handle": "Deithy",
+   "read": "24 December 2026"
+  },
+  "facts": [
+   [
+    "Class",
+    "Level 20 Rogue"
+   ],
+   [
+    "Guild",
+    [
+     {
+      "text": "Sleepy Cat Pen [SCP]",
+      "url": "https://runeteria.com/guilds/sleepy-cat-pen"
+     }
+    ]
+   ],
+   [
+    "Guild rank",
+    "Founder"
+   ],
+   [
+    "Top professions",
+    "Attack 44, Defense 43, Blacksmithing 42"
+   ],
+   [
+    "Playtime",
+    "8 days 2 hours"
+   ],
+   [
+    "Joined",
+    "20 July 2026"
+   ]
+  ],
+  "intro": "Deithy has been on Runeteria since July, plays a Level 20 Rogue and founded the guild Sleepy Cat Pen. In game, Deithy is a fox: part spirit, part thief, full-time menace. So this time the usual ten questions got swapped for fox questions.\n\nHere’s the conversation.",
+  "qa": [
+   {
+    "q": "What’s your name, and what kind of fox are you?",
+    "a": "Am is Deithy! Am started just as a spiritual fox, but then some people erected a shrine and started worshipping Deithy, bringing offerings of delicious foodies!"
+   },
+   {
+    "q": "What’s the shiniest thing you’ve ever stolen?",
+    "a": "Shiniest thingy am stole! Am think one time someone accidentally dropped some gems. Am swooped in, stole them and fled!"
+   },
+   {
+    "q": "Where do you hide all your treasure?",
+    "a": "Am treasure that stolen, ahem, found! Is all in Deithy’s super secret den home!"
+   },
+   {
+    "q": "Have you ever been caught? What happened?",
+    "a": "Am hav almost been caught at most, but none can capture Deithy when am fled!"
+   },
+   {
+    "q": "What’s your favourite snack to steal?",
+    "a": "Bestest snack to steal! Hmm, am dont think am stole any. People just drop snacks to Deithy!"
+   },
+   {
+    "q": "Who’s the easiest person on the server to steal from?",
+    "a": "Am think am stole the most from Axille! Am got 8 silver coin from that time! But easiest steal is always from Aueneg! Am always takes cheese and cobalts from him!"
+   },
+   {
+    "q": "Do you ever give anything back?",
+    "a": "Am giv people stuff occasionally! Like after am went exploring and got lots loot, am would go to hub! If am see anyone afk, am drop stuff to them! Like rubbles, sticks and stuff! Mhm, very giving."
+   },
+   {
+    "q": "What does a fox do on a day off?",
+    "a": "On Deithy’s day off! Am like slep, good slep! Then am would look for good snacks!"
+   },
+   {
+    "q": "If you could steal one thing from anyone on the server, what would it be?",
+    "a": "One thing to steal from anyone?! Am saw someone took out a flamethrower once… they hav this weird colored name before their actual name! Am require the flamethrower to uhm… cook food, yuh… cook food…"
+   },
+   {
+    "q": "Any tips for keeping your pockets safe from you?",
+    "a": "To keep pocket safe from Deithy?! Impossible! Am is most cunning and menacing fox! Well okay, maybe if they drop snacks am would forget to rob… but impossible!"
+   }
+  ]
+ }
+}
