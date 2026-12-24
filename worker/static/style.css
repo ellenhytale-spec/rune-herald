@@ -518,3 +518,5 @@ figcaption span{font-style:normal;font-family:var(--sc);font-size:14px}
 .wform input[type=date],.wform input[type=time],.wform select{font:400 19px/1.45 var(--serif);color:var(--ink);background:color-mix(in srgb,#fffaf0 72%,transparent);border:1px solid var(--hair);border-bottom:2px solid var(--rule);padding:8px 10px;border-radius:0;width:100%;box-sizing:border-box}
 .wform select{max-width:360px}
 .wform select:focus,.wform input[type=date]:focus,.wform input[type=time]:focus{outline:2px solid var(--accent);outline-offset:1px}
+.prose .protip{margin:30px 0 0;padding:12px 0 12px;border-top:3px double var(--rule);border-bottom:1px solid var(--hair);font:italic 400 20px/1.45 var(--serif)}
+.prose .protip b{font:400 17px/1 var(--sc);font-style:normal;color:var(--accent);margin-right:8px}

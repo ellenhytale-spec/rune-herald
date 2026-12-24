@@ -464,7 +464,8 @@ ${!lead && s.slug === 'trade' ? `<section class="related" aria-labelledby="else-
       ${prof ? `<p class="ibsrc">From ${extLink(prof.url, `the public profile of ${prof.handle || who}`)} on runeteria.com, read ${esc(prof.read)}.${iv.factsNote ? ` ${esc(iv.factsNote)}` : ''}</p>` : ''}
     </aside>
     <div class="prose">${paras(iv.intro)}
-    ${qas}</div>
+    ${qas}${iv.tip ? `
+    <p class="protip"><b>Pro tip</b> ${esc(iv.tip)}</p>` : ''}</div>
   </div>
   <aside class="sources"><h2>How this interview was done</h2><p>${esc(iv.method || '')} ${esc(NOT_AFFILIATED)}</p></aside>
 </article>`;
