@@ -236,7 +236,7 @@ export async function marketReport(env, { now = new Date(), tz = 'Europe/Belgrad
 const strike = t => esc(t).replace(/~~(.+?)~~/g, '<del>$1</del>');
 export function adviceItems(articles) {
   return articles.filter(a => a.kind === 'interview' && a.interview?.qa).map(a => {
-    const qa = a.interview.qa.find(x => /advice/i.test(x.q));
+    const qa = a.interview.qa.find(x => /advice|new player logging in/i.test(x.q));
     return qa ? { slug: a.slug, name: a.interview.name, date: a.date, image: a.image, text: qa.a, guild: (a.interview.facts || []).find(([k]) => k === 'Guild')?.[1] } : null;
   }).filter(Boolean).sort((x, y) => y.date.localeCompare(x.date));
 }

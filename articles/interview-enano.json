@@ -1,0 +1,120 @@
+{
+ "slug": "interview-enano",
+ "section": "news",
+ "kind": "interview",
+ "kicker": "Exclusive interview",
+ "author": "Ellen",
+ "date": "2026-12-25T14:05",
+ "headline": "Exclusive: Enano_, the richest player on Runeteria, says titles are just titles",
+ "standfirst": "The number one on the wealth leaderboard on checking the mailbox first, throwing rocks in the hub when the grind ran out, and why anyone could take the top spot.",
+ "image": {
+  "src": "assets/images/interview-enano.webp",
+  "natural": true,
+  "avatar": true,
+  "portrait": true,
+  "width": 301,
+  "height": 512,
+  "alt": "Enano_’s avatar: a purple goblin-like character with fangs and a red goggle lens, in a red Christmas outfit with white fur trim and gold boots.",
+  "credit": "Avatar: runeteria.com"
+ },
+ "interview": {
+  "name": "Enano_",
+  "asker": "Ellen",
+  "profile": {
+   "url": "https://runeteria.com/profile/Enano_",
+   "handle": "Enano_",
+   "read": "25 December 2026"
+  },
+  "facts": [
+   [
+    "Class",
+    "Level 20 Warrior"
+   ],
+   [
+    "Guild",
+    [
+     {
+      "text": "The Band of The Hawk [HAWK]",
+      "url": "https://runeteria.com/guilds/the-band-of-the-hawk"
+     }
+    ]
+   ],
+   [
+    "Guild rank",
+    "Founder"
+   ],
+   [
+    "Wealth",
+    [
+     {
+      "text": "83 gold, first on the leaderboard",
+      "url": "https://runeteria.com/rankings?group=general&board=general.gold"
+     }
+    ]
+   ],
+   [
+    "Top professions",
+    "Harvesting 81, Husbandry 74, Arcana 66"
+   ],
+   [
+    "Playtime",
+    "41 days 23 hours"
+   ],
+   [
+    "Joined",
+    "6 March 2026"
+   ],
+   [
+    "Favourite mount",
+    "Green Kitsune"
+   ]
+  ],
+  "intro": "Look at the top of the leaderboards and you’d expect someone roleplaying a High King, the wealthiest merchant in the realm or the most skillful player alive. Yet on Runeteria, at the very peak, there’s not just The Band of The Hawk, but a chill guy in a Dortmund shirt leading them.\n\nHere’s the conversation.",
+  "qa": [
+   {
+    "q": "You joined Runeteria in March. What was it that made you stay, when so many players try a server for a week and move on?",
+    "a": "Actually, I joined Runeteria in late January, early February. I was invited by some friends that gave up on the server within a month, and what kept me in the server was the amazing community."
+   },
+   {
+    "q": "What does a typical session look like for you when you log in?",
+    "a": "Upon logging in, the first thing I do is check the mailbox for potential mail/profit/sales, then hop into my home server (Driftvale NA) and do some grinding."
+   },
+   {
+    "q": "You’re currently the wealthiest player on the server. What does that title actually mean to you, if anything?",
+    "a": "Titles are just titles, doesn’t really do anything for me. Anyone can achieve this if they grind enough for it."
+   },
+   {
+    "q": "What do you enjoy most about Runeteria today, and is it the same thing you enjoyed at the start?",
+    "a": "The professions and class update is really fun and grindy, which is what I enjoy. Back when the server was mainly vanilla+ SMPs the grind was different, since we had to go into the 11k x 11k world and gather all the materials that we can easily obtain through the shop system now."
+   },
+   {
+    "q": "Looking back, what was the hardest part of your journey on the server so far?",
+    "a": "There was a point in the server that I ran out of content/grind to do, and that almost made me drop the game. Luckily I got creative and came up with random things to do, like throw rocks and poop at players and NPCs in the hub. Even made identical character models of the dev team with some friends to troll the team itself. Fun times."
+   },
+   {
+    "q": "Which moment on Runeteria are you proudest of, and why does it matter to you?",
+    "a": "Probably being #1 in most things, since more people get to know me."
+   },
+   {
+    "q": "Is there a player who has shaped the way you play or think about the game? What did you learn from them?",
+    "a": "I’ve kind of always been a grindy person myself, but I am always learning new ways/techniques from other players. Too many to name them all."
+   },
+   {
+    "q": "Is there anything about the community on Runeteria that surprised you when you first arrived?",
+    "a": "Everyone was very welcoming and friendly."
+   },
+   {
+    "q": "Where do you see yourself on the server a year from now?",
+    "a": "A year from now is very far, so hopefully I am still around. The dev team have been working really hard, so I am sure that a year from now there will be some crazy content that will keep me in the server."
+   },
+   {
+    "q": "What would you say to a new player logging in for the very first time today?",
+    "a": "Welcome, and I hope you enjoy the server. Remember to ask questions and make friends."
+   }
+  ],
+  "pull": {
+   "after": 4,
+   "text": "Anyone can achieve this if they grind enough for it."
+  }
+ }
+}
