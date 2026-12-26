@@ -1,0 +1,32 @@
+/* The Rune Herald in winter: loaded after style.css while site.winter is on (see render.mjs). */
+:root{--paper:#f3f2ec;--paper-2:#dde5e6;--plate:#dbe2e1;--ink:#1f2a30;--muted:#53636a;--accent:#8e1f25;--gold:#a07a2c;--rule:#1f2a30;--hair:rgba(58,88,102,.28);--pine:#23493a}
+body.winter .ambient .light{opacity:.35;animation:none}
+body.winter .ambient .shafts{opacity:.4;animation:none}
+body.winter::after{background:radial-gradient(ellipse 95% 88% at 50% 45%,transparent 62%,rgba(150,184,200,.20) 88%,rgba(112,152,172,.34) 100%)}
+.garland{position:relative;height:132px;margin-bottom:-26px;pointer-events:none}
+.garland i{position:absolute;inset:0;background:url(images/winter-garland.webp) center top/422px 132px repeat-x}
+.garland .la{background-image:url(images/winter-lights-a.webp);animation:twinkle 3.2s ease-in-out infinite alternate}
+.garland .lb{background-image:url(images/winter-lights-b.webp);animation:twinkle 3.2s ease-in-out -3.2s infinite alternate}
+@keyframes twinkle{0%,25%{opacity:1}100%{opacity:.22}}
+/* Snow lying on the letters of the masthead */
+body.winter .masthead{padding-top:8px}
+body.winter .masthead a{-webkit-mask-image:none;mask-image:none;text-shadow:0 -.02em 0 #fff,0 -.04em 0 #fff,-.012em -.055em 0 #fff,.012em -.055em 0 #fff,0 -.07em .02em #9db8c6}
+body.winter .masthead p::before,body.winter .masthead p::after{filter:hue-rotate(0)}
+body.winter .kicker{color:var(--pine)}
+.greeting{max-width:var(--wide);margin:22px auto 0;padding:0 clamp(16px,3.2vw,40px);text-align:center}
+.greeting>div{padding:14px 18px 15px;border:1px solid var(--pine);outline:1px solid var(--pine);outline-offset:3px;background:color-mix(in srgb,#fff 62%,transparent)}
+.greeting b{display:block;font:700 clamp(27px,5vw,42px)/1.15 var(--masthead);color:var(--accent)}
+.greeting span{display:block;margin-top:4px;font:italic 400 19px/1.4 var(--serif);color:var(--ink)}
+/* Snow on buttons */
+body.winter .button:not(.quiet){position:relative;background:var(--pine);border-color:var(--pine);color:#fff}
+body.winter .button:not(.quiet):hover{background:var(--accent);border-color:var(--accent)}
+body.winter .button:not(.quiet)::before{content:"";position:absolute;left:-3px;right:-3px;top:-5px;height:8px;pointer-events:none;filter:drop-shadow(0 1px 0 #a9c0cb);
+  background:#fff;border-radius:7px 9px 8px 12px/6px 7px 9px 5px}
+body.winter .infobox,body.winter .wkhow,body.winter .wkwait{border-top:7px solid #fff;box-shadow:0 -1px 0 #a9c0cb,0 1px 0 rgba(169,192,203,.5) inset}
+.village{height:clamp(170px,21vw,290px);margin-top:44px;background:url(images/winter-village.webp) center bottom/auto 100% repeat-x;pointer-events:none}
+body.winter .foot{margin-top:0;max-width:none;background:linear-gradient(#fbfdfd,#eaf0f2);padding-bottom:1px}
+body.winter .foot>*{max-width:calc(var(--wide) - 80px);margin-inline:auto}
+body.winter .footmain{border-top:0}
+.snowtoggle{display:block;margin:0 auto 26px!important;background:none;border:0;padding:6px 10px;font:italic 400 16.5px/1.3 var(--serif);color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media(max-width:700px){.garland{height:84px;margin-bottom:-8px}.garland i{background-size:269px 84px}.greeting>div{padding:11px 12px 12px}.greeting span{font-size:17.5px}}
+@media(prefers-reduced-motion:reduce){.garland .lb{opacity:.6}.snowtoggle{display:none}}

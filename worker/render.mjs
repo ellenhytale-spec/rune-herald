@@ -168,6 +168,10 @@ ${list.map(a => `<li><a href="${articleHref(a, pre)}"><time datetime="${esc(a.da
 ${path !== undefined ? `<meta property="og:url" content="${esc(abs(path))}">\n` : ''}<meta property="og:image" content="${esc(abs(pic))}">
 ${sized ? '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n' : ''}<meta name="twitter:card" content="summary_large_image">`;
   };
+  // The winter look (winter.css, winter.js): on while today is within site.winter {from, until}.
+  const day = new Date().toISOString().slice(0, 10), W = site.winter;
+  const winter = !!W && day >= W.from && day <= W.until;
+  const greeting = () => winter ? `<section class="greeting" data-year="${+W.year}" aria-label="Season’s greetings"><div><b>Merry Christmas and a Happy New Year!</b><span>From everyone at The Rune Herald.</span></div></section>` : '';
   const page = ({ title, description, pre, current, body, share = {} }) => `<!DOCTYPE html>
 <html lang="${esc(site.language || 'en')}">
 <head>
@@ -180,13 +184,13 @@ ${sized ? '<meta property="og:image:width" content="1200">\n<meta property="og:i
 ${og({ title: share.title || title, description, ...share })}
 ${fontsHref ? `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${esc(fontsHref)}">` : `<link rel="preload" href="${pre}assets/fonts/unifrakturcook-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${pre}assets/fonts/im-fell-double-pica-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>`}
-<link rel="stylesheet" href="${pre}assets/style.css">
+<link rel="stylesheet" href="${pre}assets/style.css">${winter ? `\n<link rel="stylesheet" href="${pre}assets/winter.css">` : ''}
 </head>
-<body>
+<body${winter ? ' class="winter"' : ''}>
 <a class="skip" href="#main">Skip to content</a>
 <div class="ambient" aria-hidden="true"><div class="shafts"></div><div class="light"></div><canvas></canvas></div>
-<header class="wrap masthead"><a href="${pre}index.html">${esc(site.name)}</a><p>${esc(site.tagline)}</p></header>
-<div class="wrap"><div class="dateline"><span>${esc(site.edition || '')}</span><span id="today">${esc(longDate(articles[0]?.date || '2026-01-01'))}</span><span>${esc(site.editionNote || '')}</span></div></div>
+${winter ? '<div class="garland" aria-hidden="true"><i></i><i class="la"></i><i class="lb"></i></div>\n' : ''}<header class="wrap masthead"><a href="${pre}index.html">${esc(site.name)}</a><p>${esc(site.tagline)}</p></header>
+<div class="wrap"><div class="dateline"><span>${esc(site.edition || '')}</span><span id="today">${esc(longDate(articles[0]?.date || '2026-01-01'))}</span><span>${esc((winter && W.note) || site.editionNote || '')}</span></div></div>
 <nav class="nav" aria-label="Sections"><ul>
 ${sections.map(s => `<li><a href="${sectionHref(s.slug, pre)}"${current === s.slug ? ' aria-current="page"' : ''}>${esc(s.name)}</a></li>`).join('')}
 ${market ? `<li><a href="${pre}market.html"${current === 'market' ? ' aria-current="page"' : ''}>Market</a></li>` : ''}
@@ -195,7 +199,7 @@ ${week ? `<li><a href="${pre}week.html"${current === 'week' ? ' aria-current="pa
 <main id="main">
 ${body}
 </main>
-<footer class="wrap foot">
+${winter ? '<div class="village" aria-hidden="true"></div>\n' : ''}<footer class="wrap foot">
 <div class="footmain">
 <div><p class="name">${esc(site.name)}</p><p>${esc(site.tagline)}</p></div>
 <ul>
@@ -208,9 +212,9 @@ ${week ? `<li><a href="${pre}week.html">This week</a></li>` : ''}
 <li><a href="${pre}about.html">About</a></li>
 </ul>
 </div>
-${site.disclaimer ? `<p class="disclaimer">${esc(site.disclaimer)}</p>` : ''}
+${site.disclaimer ? `<p class="disclaimer">${esc(site.disclaimer)}</p>` : ''}${winter ? '\n<button class="snowtoggle" type="button" hidden>Stop the snow</button>' : ''}
 </footer>
-<script src="${pre}assets/ambient.js" defer></script>
+<script src="${pre}assets/${winter ? 'winter' : 'ambient'}.js" defer></script>
 <script>{const t=document.getElementById('today');try{t.textContent=new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}catch(e){}}</script>
 </body>
 </html>
@@ -323,7 +327,7 @@ ${s.slug === 'guilds' ? guildNumbers(true) : ''}${s.slug === 'trade' && market ?
 <header><h2 id="band-opinion">${esc(secBySlug.opinion.name)}</h2><a class="more" href="${sectionHref('opinion', pre)}">All opinion</a></header>
 <div class="grid4">${op.map(a => card(a, pre, { image: false, author: true })).join('')}</div>
 </section>` : '';
-    const body = `
+    const body = `${greeting()}
 <div class="wrap">
 <section class="front" aria-label="Top stories">
   <div class="side">${top.map(a => card(a, pre, { kick: true, stand: true, image: false })).join('')}</div>
